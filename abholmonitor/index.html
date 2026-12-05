@@ -938,8 +938,10 @@ const slides = [
     name: "Tjorvens saisonale Bowl", preis: "13.5",
     texte: ["Knackiger Blattsalat auf Quinoa und Buchweizen aus Schwaigern mit gebackenen Kartoffeln, saisonalem Gemüse, gekeimten schwäbischen Linsen, Pickles und kleinen Leckereien an unserem hausgemachten French Dressing."] },
 
-  /* Lasagne: Name, Preis und Text 1:1 wie auf der Speisekarte (Canva-PDF / speisekarte.html) */
-  { typ: "produkt", quer: BILD + "35-lasagne-neu-quer.jpeg", text: "rechts", fotoSeitlich: "klein", posHochQuer: "40% 50%", dauer: 15, lasagne: true,
+  /* Lasagne: Name, Preis und Text 1:1 wie auf der Speisekarte (Canva-PDF / speisekarte.html).
+     Foto wie in /daten/speisen.js (BILD.lasagne) – bei einem neuen Foto beide Stellen ändern. Querformat 4:3:
+     Salatschale links oben, Teller rechts – im Vollbild in voller Höhe links, in der Spalte oben ganz. */
+  { typ: "produkt", quer: BILD + "38-lasagne-beilagensalat-quer.jpeg", text: "rechts", fotoSeitlich: true, posHochQuer: "50% 45%", dauer: 15, lasagne: true,
     name: "Hausgemachte Lasagne & Beilagensalat", preis: "12.5",
     texte: ["Unsere Lasagne basiert auf Sonnenblumenprotein und wird mit einer leckeren Kräutercreme sowie einem würzigen “Sonnenblumenparmesan” serviert.",
             "Es gibt unsere Lasagne samstags, sonntags, feiertags und in den Schulferien."] },

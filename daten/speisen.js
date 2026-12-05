@@ -8,7 +8,10 @@
 //   nurMitLasagne  erscheint nur an Lasagne-Tagen (Regel: monitor/lasagne.js) – auf Monitor 2 UND Website
 //   kurz           kurzer Name für Monitor 4 („Lasagne“)
 //   bild           Foto (nur vorhandene Fotos); alt = Bildbeschreibung, fokus = Mitte des Gerichts im Foto
-//                  (CSS object-position), nah = leichte Vergrößerung auf Monitor 2
+//                  (CSS object-position), nah = leichte Vergrößerung auf Monitor 2, hochkant = eigener
+//                  Hochkant-Ausschnitt desselben Fotos (nur Lasagne: Monitor 4, drei Kacheln nebeneinander)
+//                  LASAGNE-FOTO: dieselben Dateien stehen auch in abholmonitor/index.html (Monitor 1, eigene
+//                  Folienliste ohne Module) – bei einem neuen Foto beide Stellen ändern.
 //   toppings       Toppings unter dem Eintrag (Monitor 2): inklusive = kostenlose Wahl, eine davon („A oder B“),
 //                  mitAufpreis = je eine eigene Zeile mit Punktlinie und „aufpreis“ in der Preisspalte
 //
@@ -20,7 +23,10 @@ const ORDNER = '/images/abholmonitor/';
 
 const BILD = {
   bowl: { datei: ORDNER + '13-saisonale-bowl-quer.jpeg', alt: 'Tjorvens saisonale Bowl', fokus: '42% 60%', nah: 1.04 },
-  lasagne: { datei: ORDNER + '35-lasagne-neu-quer.jpeg', alt: 'Hausgemachte Lasagne mit Beilagensalat', fokus: '36% 55%', nah: 1 },
+  // Foto von Anton (12/2026): Salatschale links oben, Teller mit Lasagne rechts – Querformat 4:3 ganz, dazu
+  // ein Hochkant-Ausschnitt (Lasagne in der Mitte, Salatschale links oben angeschnitten). fokus 45 %: Schale und Lasagne im Rahmen von Monitor 2.
+  lasagne: { datei: ORDNER + '38-lasagne-beilagensalat-quer.jpeg', hochkant: ORDNER + '39-lasagne-beilagensalat-hochkant.jpeg',
+    alt: 'Hausgemachte Lasagne mit Beilagensalat', fokus: '45% 50%', nah: 1 },
   focaccia: { datei: ORDNER + '12-focaccia-quer.jpeg', alt: 'Saisonales Focaccia', fokus: '50% 64%', nah: 1.1 },
   wrap: { datei: ORDNER + '09-wrap-gemuese-quer.jpeg', alt: 'Getoasteter Wrap', fokus: '52% 64%', nah: 1.08 },
   pommes: { datei: ORDNER + '23-pommes-service-hochkant.jpeg', alt: 'Knusprige Pommes mit Dips', fokus: '46% 88%', nah: 1.12 },

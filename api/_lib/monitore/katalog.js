@@ -31,7 +31,9 @@
 //   bildSchmal  eigener Ausschnitt desselben Fotos für hochkant stehende Kacheln (drei Angebote nebeneinander,
 //               581 × 814 px) – Monitor 4 nimmt ihn statt „bild“, sobald die Kachel höher als breit ist.
 //               Nur die Lasagne: Teller und Salatschale stehen im Querformat nebeneinander, ein Hochkant-
-//               Ausschnitt per „pos“ allein zeigte je nach Bildschirm fast nur den Salat.
+//               Ausschnitt per „pos“ allein zeigte je nach Bildschirm fast nur den Salat. Datei aus
+//               daten/speisen.js (hochkant). pos '50% 30%': eine Kachel (sehr breit) zeigt Schale und
+//               Lasagne ganz, zwei Kacheln bzw. die Bildfolge links (fast quadratisch) mittig.
 //
 // Monitor 2 nach 16 Uhr (NACH16 in daten/speisen.js): die Verwaltung speichert nur, welche dieser Produkte
 // heute angeboten werden (nach16: { id: true/false }); fehlt ein Wert, ist das Produkt eingeschaltet.
@@ -41,7 +43,6 @@ import { feier } from '../../../daten/feiern.js';
 import { monitorKachel } from '../../../daten/oeffnungszeiten.js';
 import { heuteInBerlin } from '../../../monitor/kalender-bw.js';
 
-const BILD = '/images/abholmonitor/';
 const LASAGNE = speise('lasagne');
 
 /** eine Feier aus daten/feiern.js als Monitor-4-Angebot (mit Bildausschnitt, Zoom und QR-Code) */
@@ -63,7 +64,7 @@ export const KATALOG = [
   { id: 'zimtschnecke', titel: ZIMTSCHNECKE.name, art: 'produkt', bild: ZIMTSCHNECKE.bild.datei, pos: '50% 60%', preis: ZIMTSCHNECKE.preis, standard: false },
   { id: 'apfelkuchen', titel: 'Apfelkuchen', art: 'produkt', standard: false },
   { id: 'mousse-au-chocolat', titel: 'Mousse au Chocolat', art: 'produkt', preis: '2.0', standard: false },
-  { id: 'lasagne', titel: LASAGNE.kurz, art: 'produkt', bild: LASAGNE.bild.datei, pos: '45% 55%', bildSchmal: BILD + '36-lasagne-hochkant-monitor4.jpeg', preis: LASAGNE.preis, standard: false },
+  { id: 'lasagne', titel: LASAGNE.kurz, art: 'produkt', bild: LASAGNE.bild.datei, pos: '50% 30%', bildSchmal: LASAGNE.bild.hochkant, preis: LASAGNE.preis, standard: false },
   feierAngebot('kindergeburtstag', { pos: '45% 0%', zoom: 2.3 }, 'kindergeburtstag'),
   feierAngebot('familienfeiern', { pos: '50% 30%' }, 'catering'),
   feierAngebot('feiern-im-bistro', { pos: '50% 40%' }, 'catering'),
