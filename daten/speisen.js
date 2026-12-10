@@ -12,6 +12,9 @@
 //                  Hochkant-Ausschnitt desselben Fotos (nur Lasagne: Monitor 4, drei Kacheln nebeneinander)
 //                  LASAGNE-FOTO: dieselben Dateien stehen auch in abholmonitor/index.html (Monitor 1, eigene
 //                  Folienliste ohne Module) – bei einem neuen Foto beide Stellen ändern.
+//                  schmal = eigener, fast quadratischer Ausschnitt für schmale Rahmen (Monitor 2 nach 16 Uhr, drei
+//                  Produkte nebeneinander, 571 × 581 px) – fertig zugeschnitten, damit nichts vom Bildausschnitt
+//                  (object-position) abhängt, den die CHiQ-Fernseher anders umsetzen als Chrome
 //   toppings       Toppings unter dem Eintrag (Monitor 2): inklusive = kostenlose Wahl, eine davon („A oder B“),
 //                  mitAufpreis = je eine eigene Zeile mit Punktlinie und „aufpreis“ in der Preisspalte
 //
@@ -33,6 +36,11 @@ const BILD = {
   waffel: { datei: ORDNER + '18-waffel-puderzucker-quer.jpeg', alt: 'Hausgemachte Belgische Waffel mit Puderzucker', fokus: '47% 60%', nah: 1.15 },
   cookies: { datei: ORDNER + '37-cookies-hell-dunkel-quer.jpeg', alt: 'Helle und dunkle Cookies auf einem Teller', fokus: '45% 62%', nah: 1.12 },
   zimtschnecke: { datei: ORDNER + '06-zimtschnecken-quer.jpeg', alt: 'Zimtschnecken', fokus: '50% 72%', nah: 1 },
+  // Eis-Foto (12/2026): Eisbecher und Eis am Stiel, Sorten von links Vanille, Himbeere-Erdbeere, Pistazie, Kakao,
+  // Mango-Passionsfrucht. Querformat 1920 × 1248 (so breit wie die Rahmen bei einem und zwei Produkten, alle Sorten
+  // zu sehen), schmal 1160 × 1180 (beide Becher lesbar, Mango nur angeschnitten). Ausschnitt mittig, keine Vergrößerung.
+  eis: { datei: ORDNER + '40-eiscreme-sorten-quer.jpeg', schmal: ORDNER + '41-eiscreme-sorten-schmal.jpeg',
+    alt: 'Eiscreme: Becher und Eis am Stiel in verschiedenen Sorten', fokus: '50% 50%', nah: 1 },
 };
 
 /** Zimtschnecke: nicht auf der Karte, aber Angebot auf Monitor 4 (api/_lib/monitore/katalog.js) und nach 16 Uhr auf Monitor 2 */
@@ -94,7 +102,7 @@ export const speise = id => ALLE.get(id);
  */
 export const NACH16 = [
   { id: 'cookies', name: 'Cookies hell & dunkel', preis: speise('cookies').preis, bild: BILD.cookies },
-  { id: 'eis', name: speise('eis').name, preis: speise('eis').preis, bild: null },
+  { id: 'eis', name: speise('eis').name, preis: speise('eis').preis, bild: BILD.eis },
   { id: 'zimtschnecke', name: ZIMTSCHNECKE.name, preis: ZIMTSCHNECKE.preis, bild: ZIMTSCHNECKE.bild },
 ];
 

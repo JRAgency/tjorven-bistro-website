@@ -98,9 +98,10 @@ let zeit = ansichtJetzt(new Date(), kueche);
 let gezeichnet = '';
 
 /** Karte eines Produkts: mit Foto wie die Bildfolge (Foto, darunter die grüne Leiste „Name Preis“),
- *  ohne Foto eine grüne Karte mit Name und Preis */
-function produktKarte(e) {
-  if (e.bild) return folie({ klasse: `p16-${e.id}`, datei: e.bild.datei, alt: e.bild.alt, fokus: e.bild.fokus, nah: e.bild.nah, name: e.name, preis: e.preis, artikel: e.name });
+ *  ohne Foto eine grüne Karte mit Name und Preis. schmal = drei Karten nebeneinander: hat das Foto einen eigenen
+ *  schmalen Ausschnitt (bild.schmal, z. B. Eis), wird dieser genommen – sonst wie bisher das Querformat. */
+function produktKarte(e, schmal) {
+  if (e.bild) return folie({ klasse: `p16-${e.id}`, datei: (schmal && e.bild.schmal) || e.bild.datei, alt: e.bild.alt, fokus: e.bild.fokus, nah: e.bild.nah, name: e.name, preis: e.preis, artikel: e.name });
   const fig = el('figure', `dia ohne-foto p16-${e.id}`);
   const t = el('div', 'textkarte');
   const preis = el('span', 't-preis', e.preis);
@@ -124,7 +125,7 @@ function nach16Zeichnen() {
   einleitung.append(el('h2', '', 'Für den kleinen Genuss danach'),
     el('p', '', `Unsere warme Küche ist für heute beendet. Diese Leckereien bekommst du weiterhin${zeit.bis ? ` bis ${zeit.bis} Uhr` : ''}.`));
   const karten = el('div', 'karten');
-  karten.append(...produkte.map(produktKarte));
+  karten.append(...produkte.map(e => produktKarte(e, produkte.length >= 3)));
   angebot.replaceChildren(einleitung, karten);
 }
 
