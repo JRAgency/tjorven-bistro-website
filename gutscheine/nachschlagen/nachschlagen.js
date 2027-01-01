@@ -2,8 +2,11 @@
 import { $, el, api, euro, datumDeutsch, starte, sitzungWeg, werte, verlauf, statusMarke, feldFehler, HERKUNFT } from '/gutscheine/kern.js';
 
 function zeige(g) {
+  const ungueltig = g.status === 'storniert';
   const karte = el('section', 'karte stapel',
-    el('p', 'guthaben-wert', `Restwert: ${euro(g.restwertCent)}`),
+    el('p', 'guthaben-wert', ungueltig ? 'Nicht mehr gültig' : `Restwert: ${euro(g.restwertCent)}`),
+    ungueltig ? el('p', 'kasten hinweis', g.ersetztDurch && g.ersetztDurch !== g.nummer ? `Dieser Gutschein wurde storniert und neu erfasst. Gültig ist die Gutscheinnummer ${g.ersetztDurch}.` : 'Dieser Gutschein wurde storniert und kann nicht mehr eingelöst werden.') : null,
+    !ungueltig && g.fassung > 1 ? el('p', 'leise', 'Unter dieser Nummer wurde früher ein Verkauf storniert und danach neu erfasst. Hier steht der gültige Stand.') : null,
     werte([
       ['Gutscheinnummer', g.nummer],
       ['Status', statusMarke(g.status)],
@@ -14,7 +17,7 @@ function zeige(g) {
       ['Aktueller Restwert', euro(g.restwertCent)],
     ]),
     el('h2', '', 'Bisherige Einlösungen'),
-    g.einloesungen.length ? verlauf(g.einloesungen) : el('p', 'leise', 'Dieser Gutschein wurde noch nicht eingelöst.'));
+    g.einloesungen.length || g.stornos.length ? verlauf(g) : el('p', 'leise', 'Dieser Gutschein wurde noch nicht eingelöst.'));
   $('treffer').replaceChildren(karte);
 }
 

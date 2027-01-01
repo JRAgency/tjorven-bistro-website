@@ -68,3 +68,21 @@ export function einloesung(d) {
   if (norm(nummer) === rechnungsnummer) throw new Eingabefehler('rechnungsnummer', 'Das ist die Gutscheinnummer. Bitte gib die Rechnungsnummer vom heutigen Kassenbeleg ein.');
   return { vorgang: vorgang(d.vorgang), nummer, einloesedatum, betragCent, rechnungsnummer };
 }
+
+const kennung = w => { if (!Number.isSafeInteger(w) || w <= 0) throw new Eingabefehler('gutschein', 'Diese Buchung gibt es nicht.'); return w; };
+
+/** Storno eines Verkaufs (einloesung leer) oder einer Einlösung; ersatz = richtige Buchung, die an ihre Stelle tritt */
+export function storno(d) {
+  const grund = typeof d.grund === 'string' ? d.grund.trim().replace(/\s+/g, ' ') : '';
+  if (grund.length < 5 || !/\p{L}{2}/u.test(grund)) throw new Eingabefehler('grund', 'Bitte gib eine Begründung ein (mindestens 5 Zeichen).');
+  if (grund.length > 300) throw new Eingabefehler('grund', 'Die Begründung ist zu lang (höchstens 300 Zeichen).');
+  const gutschein = kennung(d.gutschein), einloesungId = d.einloesung == null ? null : kennung(d.einloesung);
+  let ersatz = null;
+  if (d.ersatz != null) {
+    if (typeof d.ersatz !== 'object') throw new Eingabefehler('ersatz', 'Die Anfrage ist ungültig.');
+    // nummer: Bei einer Einlösung prüft der Server gegen die echte Gutscheinnummer (datenbank.js), hier nur die Form
+    const { vorgang: _, nummer, ...rest } = einloesungId ? einloesung({ ...d.ersatz, vorgang: d.vorgang }) : verkauf({ ...d.ersatz, vorgang: d.vorgang });
+    ersatz = { nummer, ...rest };
+  }
+  return { vorgang: vorgang(d.vorgang), gutschein, einloesung: einloesungId, grund, ersatz };
+}

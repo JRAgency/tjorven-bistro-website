@@ -1,6 +1,7 @@
-// Verwaltung: Kennzahlen, alle Gutscheine mit aufklappbarem Verlauf, Datensicherung. Nur lesen – es gibt hier
-// absichtlich keine Möglichkeit, Buchungen zu ändern oder zu löschen.
+// Verwaltung: Kennzahlen, alle Gutscheine mit aufklappbarem Verlauf, Storno und Korrektur, Datensicherung. Es gibt
+// absichtlich keine Möglichkeit, Buchungen zu ändern oder zu löschen – Fehler werden gegengebucht (storno.js).
 import { $, el, api, euro, datumDeutsch, starte, sitzungWeg, verlauf, statusMarke, STATUS, HERKUNFT } from '/gutscheine/kern.js';
+import { stornoDialog } from '/gutscheine/verwaltung/storno.js';
 
 const JE_SEITE = 100, AKTUALISIEREN_MS = 60000;
 const text = (a, b) => a.localeCompare(b, 'de', { numeric: true });
@@ -16,7 +17,7 @@ const SPALTEN = [
 const SORTIERUNGEN = [['datum', -1, 'Neueste zuerst'], ['datum', 1, 'Älteste zuerst'], ['rest', -1, 'Höchster Restwert'], ['wert', -1, 'Höchster Ausgangswert'], ['nummer', 1, 'Gutscheinnummer']];
 
 let alle = [], filter = 'alle', sort = ['datum', -1], sichtbar = JE_SEITE, test = false;
-const aufgeklappt = new Set();
+const aufgeklappt = new Set();   // id der Gutscheine – eine Nummer kann nach einem Storno zweimal vorkommen
 
 /* ------------------------------------------------------------ Kennzahlen */
 
@@ -29,6 +30,9 @@ function zeigeKennzahlen(k) {
     ['Gutscheine mit Restguthaben', String(k.mitRestwert)],
     ['Vollständig eingelöste Gutscheine', String(k.vollstaendig)],
   ].map(([name, wert]) => el('div', '', el('dt', '', name), el('dd', '', wert))));
+  const teile = [[k.stornierteVerkaeufe, 'stornierter Verkauf', 'stornierte Verkäufe', k.stornierteVerkaeufeCent], [k.stornierteEinloesungen, 'stornierte Einlösung', 'stornierte Einlösungen', k.stornierteEinloesungenCent]]
+    .filter(([n]) => n).map(([n, eins, viele, cent]) => `${n} ${n === 1 ? eins : viele} (${euro(cent)})`);
+  $('storniertZeile').textContent = teile.length ? `In diesen Zahlen nicht mitgezählt: ${teile.join(' und ')}.` : '';
 }
 
 /* ----------------------------------------------------------------- Liste */
@@ -38,27 +42,43 @@ const gesucht = g => {
   return !s || [g.nummer, ...g.einloesungen.map(e => e.rechnungsnummer)].some(n => n.replace(/\s/g, '').toUpperCase().includes(s));
 };
 
+function stornoKnopf(g, e, text) {
+  const b = el('button', 'knopf klein leise', text);
+  b.type = 'button';
+  b.dataset.storno = e ? `e${e.id}` : `g${g.id}`;
+  b.addEventListener('click', () => storno.oeffne(g, e));
+  return b;
+}
+
+/** aufgeklappter Bereich: Verlauf, Zusammenhänge nach Korrekturen, Storno des Verkaufs */
+function einzelheiten(g) {
+  const wirksam = g.einloesungen.some(e => !e.storniert);
+  return [
+    g.einloesungen.length || g.stornos.length ? verlauf(g, e => stornoKnopf(g, e, 'Stornieren / korrigieren')) : el('p', 'leise', 'Noch nicht eingelöst.'),
+    g.ersetzt ? el('p', 'leise', `Korrektur: ersetzt den stornierten Verkauf ${g.ersetzt}.`) : null,
+    g.ersetztDurch ? el('p', 'leise', `Neu erfasst als Gutschein ${g.ersetztDurch}.`) : null,
+    g.status === 'storniert' ? null : wirksam ? el('p', 'leise klein', 'Der Verkauf selbst lässt sich erst stornieren, wenn alle Einlösungen storniert sind.') : el('p', '', stornoKnopf(g, null, 'Verkauf stornieren / korrigieren')),
+  ].filter(Boolean);
+}
+
 function zeile(g) {
   const zelle = (name, cls, ...inhalt) => { const td = el('td', cls, ...inhalt); td.dataset.name = name; return td; };
-  const offen = aufgeklappt.has(g.nummer) && g.einloesungen.length > 0;
-  const aktion = el('td', 'aktion');
-  if (g.einloesungen.length) {
-    const n = g.einloesungen.length, knopf = el('button', 'auf', `${n} ${n === 1 ? 'Einlösung' : 'Einlösungen'}`);
-    knopf.type = 'button';
-    knopf.setAttribute('aria-expanded', String(offen));
-    knopf.addEventListener('click', () => {
-      if (!aufgeklappt.delete(g.nummer)) aufgeklappt.add(g.nummer);
-      zeichne();
-      document.querySelector(`[data-gutschein="${CSS.escape(g.nummer)}"] .auf`)?.focus({ preventScroll: true });
-    });
-    aktion.append(knopf);
-  }
-  const tr = el('tr', offen ? 'offen-zeile' : '',
+  const offen = aufgeklappt.has(g.id), n = g.einloesungen.filter(e => !e.storniert).length;
+  const knopf = el('button', 'auf', n ? `${n} ${n === 1 ? 'Einlösung' : 'Einlösungen'}` : 'Details');
+  knopf.type = 'button';
+  knopf.setAttribute('aria-expanded', String(offen));
+  knopf.addEventListener('click', () => {
+    if (!aufgeklappt.delete(g.id)) aufgeklappt.add(g.id);
+    zeichne();
+    document.querySelector(`[data-id="${g.id}"] .auf`)?.focus({ preventScroll: true });
+  });
+  const tr = el('tr', `${offen ? 'offen-zeile' : ''} ${g.status === 'storniert' ? 'ungueltig' : ''}`.trim(),
     zelle('Gutscheinnummer', '', el('strong', '', g.nummer)), zelle('Rechnungsnummer des Kaufs', '', el('span', '', g.nummer, el('span', 'herkunft', HERKUNFT[g.herkunft]))), zelle('Ausgabedatum', '', datumDeutsch(g.ausgabedatum)),
-    zelle('Ausgangswert', 'zahl', euro(g.ausgangswertCent)), zelle('Eingelöst', 'zahl', euro(g.eingeloestCent)), zelle('Restwert', 'zahl', el('strong', '', euro(g.restwertCent))), zelle('Status', '', statusMarke(g.status)), aktion);
+    zelle('Ausgangswert', 'zahl', euro(g.ausgangswertCent)), zelle('Eingelöst', 'zahl', euro(g.eingeloestCent)), zelle('Restwert', 'zahl', el('strong', '', euro(g.restwertCent))), zelle('Status', '', statusMarke(g.status)), el('td', 'aktion', knopf));
   tr.dataset.gutschein = g.nummer;
+  tr.dataset.id = g.id;
   if (!offen) return [tr];
-  const td = el('td', 'verlaufszelle', verlauf(g.einloesungen));
+  const td = el('td', 'verlaufszelle', ...einzelheiten(g));
   td.colSpan = SPALTEN.length + 1;
   return [tr, el('tr', 'verlaufszeile', td)];
 }
@@ -100,7 +120,7 @@ function zeigeSicherung(zeit) {
   else { s.className = 'meldung'; s.textContent = zeit ? `Achtung: Die letzte automatische Sicherung ist vom ${new Date(zeit).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}. Bitte Bescheid geben und hier von Hand sichern.` : 'Es gibt noch keine automatische Sicherung. Bitte hier von Hand sichern.'; }
 }
 
-async function lade() {
+async function lade(immerZeichnen = false) {
   try {
     const d = await api('uebersicht');
     alle = d.gutscheine.map((g, platz) => ({ ...g, platz }));   // platz 0 = zuletzt erfasst
@@ -109,11 +129,16 @@ async function lade() {
     zeigeKennzahlen(d.kennzahlen);
     zeigeSicherung(d.letzteSicherung);
     const aktiv = document.activeElement;
-    if (!$('tabelle').contains(aktiv) && !$('filter').contains(aktiv) || !$('tabelle').childElementCount) zeichne();   // niemandem den Knopf unter dem Finger wegziehen
+    if (immerZeichnen || !$('tabelle').contains(aktiv) && !$('filter').contains(aktiv) || !$('tabelle').childElementCount) zeichne();   // niemandem den Knopf unter dem Finger wegziehen
   } catch (f) {
     if (!sitzungWeg(f)) $('meldung').textContent = alle.length ? `${f.meldung} Angezeigt wird der Stand von vorhin.` : f.meldung;
   }
 }
+
+const storno = stornoDialog({
+  laden: () => lade(true),
+  zurueck: ziel => (document.querySelector(ziel) || $('suche')).focus({ preventScroll: true }),
+});
 
 $('sortierung').replaceChildren(...SORTIERUNGEN.map(([, , name], i) => new Option(name, i)));
 $('sortierung').addEventListener('change', () => { sort = SORTIERUNGEN[$('sortierung').value].slice(0, 2); zeichne(); });
@@ -135,11 +160,11 @@ $('sichern').addEventListener('click', async () => {
 
 starte({
   rolle: 'verwaltung',
-  gesperrt() { alle = []; for (const id of ['tabelle', 'kennzahlen', 'filter']) $(id).replaceChildren(); },   // nichts im Hintergrund stehen lassen
-  erneut: lade,
+  gesperrt() { storno.sperre(); alle = []; for (const id of ['tabelle', 'kennzahlen', 'storniertZeile', 'filter']) $(id).replaceChildren(); },   // nichts im Hintergrund stehen lassen
+  erneut() { lade(); storno.weiter(); },
   bereit() {
     test = !$('testhinweis').hidden;
-    lade();
+    lade().then(() => storno.klaere()).then(text => { if (text) $('meldung').textContent = text; }, f => { if (!sitzungWeg(f)) $('meldung').textContent = f.meldung; });
     const sichtbarLaden = () => { if (!document.hidden && !$('app').hidden) lade(); };
     setInterval(sichtbarLaden, AKTUALISIEREN_MS);
     document.addEventListener('visibilitychange', sichtbarLaden);

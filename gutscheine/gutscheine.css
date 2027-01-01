@@ -83,7 +83,10 @@ input[type=text], input[type=password], input[type=date], input[type=search], se
 select { padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--grau) 50%), linear-gradient(-45deg, transparent 50%, var(--grau) 50%); background-position: right 20px center, right 14px center; background-size: 6px 6px; background-repeat: no-repeat; }
 input:focus, select:focus { border-color: var(--gruen); }
 .feld.fehler input { border-color: var(--rot); background: var(--rot-hell); }
-fieldset:disabled input { background: #f3f0ea; color: var(--grau); }
+textarea { font: inherit; width: 100%; min-height: 76px; padding: 10px 14px; border: 2px solid var(--linie); border-radius: 12px; background: var(--weiss); color: var(--tinte); resize: vertical; }
+textarea:focus { border-color: var(--gruen); }
+.feld.fehler textarea { border-color: var(--rot); background: var(--rot-hell); }
+fieldset:disabled input, fieldset:disabled textarea { background: #f3f0ea; color: var(--grau); }
 .betragsfeld { position: relative; }
 .betragsfeld input { padding-right: 44px; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .betragsfeld::after { content: '€'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.25rem; color: var(--grau); }
@@ -127,6 +130,7 @@ fieldset:disabled input { background: #f3f0ea; color: var(--grau); }
 .marke.offen { background: var(--gruen-hell); color: var(--gruen-tief); }
 .marke.teilweise { background: var(--orange-hell); color: var(--orange); }
 .marke.vollstaendig { background: #ece7df; color: #5d5448; }
+.marke.storniert { background: var(--rot-hell); color: var(--rot); }
 
 /* Kennzahlen */
 .kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
@@ -160,6 +164,25 @@ td.verlaufszelle { padding: 0 10px 16px; }
 .verlauf th { background: var(--sand); color: var(--tinte); }
 .verlauf th, .verlauf td { padding: 8px 12px; }
 .verlauf tr:last-child td { border-bottom: 0; }
+.verlauf .storniert .beleg, .verlauf .storniert .zahl { text-decoration: line-through; color: var(--grau); }
+.verlauf .gegenbuchung { background: #fdf6f0; }
+.vermerk { display: inline-block; margin-left: 8px; font-size: .85rem; font-weight: 600; color: var(--orange); }
+.verlauf .storniert .vermerk { color: var(--rot); }
+.bedienung { text-align: right; width: 1%; }
+.bedienung .knopf { white-space: nowrap; }
+.verlaufszelle > p { margin-top: 10px; }
+.ungueltig > td { color: var(--grau); }
+.ungueltig > td:nth-child(4) { text-decoration: line-through; }
+
+/* Dialog: stornieren und korrigieren */
+.dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; margin: auto; padding: 22px; border: 0; border-radius: var(--radius); background: var(--weiss); color: var(--tinte); box-shadow: 0 12px 40px rgba(26, 24, 22, .3); }
+.dialog .knopfreihe .knopf { flex-basis: 130px; }
+.dialog::backdrop { background: rgba(26, 24, 22, .5); }
+.storno-ergebnis { display: grid; gap: 14px; text-align: center; }
+.storno-ergebnis[hidden] { display: none; }
+.storno-ergebnis:focus { outline: none; }
+.storno-ergebnis .ergebnis-gross { font-size: clamp(1.45rem, 5.4vw, 2.1rem); }
+.storno-ergebnis .werte { text-align: left; }
 
 /* Tablet quer: Tabelle enger setzen, damit alle Spalten passen */
 @media (max-width: 1180px) {
@@ -208,5 +231,10 @@ td.verlaufszelle { padding: 0 10px 16px; }
   .verlauf tr:last-child { border-bottom: 0; }
   .verlauf td, .liste .verlauf td { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; border: 0; text-align: right; }
   .verlauf td::before { content: attr(data-name); color: var(--grau); text-align: left; }
+  .verlauf td:empty { display: none !important; }
+  .verlauf td.bedienung { width: 100%; }
+  .verlauf td.bedienung::before { content: none; }
+  .bedienung .knopf, .verlaufszelle > p .knopf { width: 100%; }
+  .dialog { padding: 16px; }
 }
 @media (max-width: 440px) { .kopf .etikett { display: none; } }

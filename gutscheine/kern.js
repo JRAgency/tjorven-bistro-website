@@ -161,7 +161,7 @@ export function vorgang(aktion) {
 
 /* ---------------------------------------------------------------- Anzeige */
 
-export const STATUS = { offen: 'Nicht eingelöst', teilweise: 'Teilweise eingelöst', vollstaendig: 'Vollständig eingelöst' };
+export const STATUS = { offen: 'Nicht eingelöst', teilweise: 'Teilweise eingelöst', vollstaendig: 'Vollständig eingelöst', storniert: 'Storniert' };
 export const HERKUNFT = { flatpay: 'Flatpay', 'vr-smartguide': 'VR Smartguide' };
 export const statusMarke = s => el('span', `marke ${s}`, STATUS[s]);
 
@@ -172,10 +172,22 @@ export function werte(paare, cls = 'werte') {
   return dl;
 }
 
-export function verlauf(einloesungen) {
-  const kopf = el('tr', '', ...[['Einlösedatum'], ['Rechnungsnummer'], ['Betrag', 'zahl'], ['Restwert danach', 'zahl']].map(([t, c]) => { const th = el('th', c || '', t); th.scope = 'col'; return th; }));
-  const zeilen = einloesungen.map(e => el('tr', '', ...[['Einlösedatum', datumDeutsch(e.datum)], ['Rechnungsnummer', e.rechnungsnummer], ['Betrag', euro(e.betragCent), 'zahl'], ['Restwert danach', euro(e.restwertCent), 'zahl']]
-    .map(([name, t, c]) => { const td = el('td', c || '', t); td.dataset.name = name; return td; })));
+/**
+ * Einlösungen und Stornos in der Reihenfolge, in der sie gebucht wurden. Stornierte Einlösungen bleiben durchgestrichen
+ * stehen. knopf(einloesung) liefert die Bedienung je wirksamer Einlösung (nur Verwaltung).
+ */
+export function verlauf(g, knopf = null) {
+  const spalten = [[g.stornos.length ? 'Datum' : 'Einlösedatum'], ['Rechnungsnummer'], ['Betrag', 'zahl'], ['Restwert danach', 'zahl'], ...(knopf ? [['', 'bedienung']] : [])];
+  const kopf = el('tr', '', ...spalten.map(([t, c]) => { const th = el('th', c || '', t); th.scope = 'col'; return th; }));
+  const zeile = (cls, ...zellen) => el('tr', cls, ...zellen.map(([name, inhalt, c]) => { const td = el('td', c || '', ...[inhalt].flat()); td.dataset.name = name; return td; }));
+  const buchungen = [...g.einloesungen, ...g.stornos.map(s => ({ ...s, storno: true }))].sort((a, b) => a.nr - b.nr);
+  const zeilen = buchungen.map(b => (b.storno
+    ? zeile('gegenbuchung', ['Storniert am', datumDeutsch(b.datum)],
+      ['Storno', el('span', '', b.zuNr === null ? `Verkauf storniert (${euro(b.betragCent)})` : `Storno zu ${b.rechnungsnummer}`, b.grund ? el('span', 'herkunft', `Grund: ${b.grund}`) : '')],
+      ['Betrag', b.zuNr === null ? '–' : euro(-b.betragCent), 'zahl'], ['Restwert danach', euro(b.restwertCent), 'zahl'], ...(knopf ? [['', [], 'bedienung']] : []))
+    : zeile(b.storniert ? 'storniert' : '', ['Einlösedatum', datumDeutsch(b.datum)],
+      ['Rechnungsnummer', el('span', '', el('span', 'beleg', b.rechnungsnummer), b.storniert ? el('span', 'vermerk', 'storniert') : b.korrektur ? el('span', 'vermerk', 'Korrektur') : '')],
+      ['Betrag', euro(b.betragCent), 'zahl'], ['Restwert danach', euro(b.restwertCent), 'zahl'], ...(knopf ? [['', b.storniert ? [] : knopf(b), 'bedienung']] : []))));
   return el('table', 'verlauf', el('thead', '', kopf), el('tbody', '', ...zeilen));
 }
 

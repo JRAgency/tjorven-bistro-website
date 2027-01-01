@@ -8,13 +8,16 @@ let suche = 0, warten = 0;
 
 /* ------------------------------------------- Gutschein zur Nummer laden */
 
+/** Warum kann dieser Gutschein nicht eingelöst werden? leer = er kann */
+const gesperrt = g => (g?.status === 'storniert' ? 'Dieser Gutschein wurde storniert und ist nicht mehr gültig.' : g?.restwertCent === 0 ? 'Dieser Gutschein ist bereits vollständig eingelöst.' : '');
+
 function zeigeGuthaben() {
   const k = $('guthaben');
   k.hidden = !gutschein;
   if (!gutschein) { k.replaceChildren(); return; }   // kein altes Guthaben im Hintergrund stehen lassen
   const leer = gutschein.restwertCent === 0;
   k.className = 'guthaben' + (leer ? ' leer' : '');
-  const teile = [el('p', 'guthaben-wert', `Restwert: ${euro(gutschein.restwertCent)}`), el('p', 'leise', `Ausgangswert ${euro(gutschein.ausgangswertCent)}, ausgegeben am ${datumDeutsch(gutschein.ausgabedatum)}`), el('p', '', statusMarke(gutschein.status))];
+  const teile = [el('p', 'guthaben-wert', gutschein.status === 'storniert' ? 'Nicht mehr gültig' : `Restwert: ${euro(gutschein.restwertCent)}`), el('p', 'leise', `Ausgangswert ${euro(gutschein.ausgangswertCent)}, ausgegeben am ${datumDeutsch(gutschein.ausgabedatum)}`), el('p', '', statusMarke(gutschein.status))];
   if (!leer) {
     const alles = el('button', 'knopf klein', 'Ganzen Restwert einlösen');
     alles.type = 'button';
@@ -32,7 +35,7 @@ async function ladeGutschein() {
     const g = (await api('nachschlagen', { nummer })).gutschein;
     if (lauf !== suche) return;              // inzwischen wurde weitergetippt
     gutschein = g;
-    feldFehler($('nummer'), g.restwertCent === 0 ? 'Dieser Gutschein ist bereits vollständig eingelöst.' : '');
+    feldFehler($('nummer'), gesperrt(g));
   } catch (f) {
     if (lauf !== suche) return;
     gutschein = null;
@@ -65,7 +68,7 @@ $('formular').addEventListener('input', () => { $('meldung').textContent = ''; }
 function lies() {
   const nummer = $('nummer').value.trim(), cent = leseBetrag($('betrag').value), beleg = $('beleg').value.trim(), tag = $('datum').value;
   const fehler = [
-    [$('nummer'), !nummer ? 'Bitte gib die Gutscheinnummer ein.' : gutschein?.restwertCent === 0 ? 'Dieser Gutschein ist bereits vollständig eingelöst.' : ''],
+    [$('nummer'), !nummer ? 'Bitte gib die Gutscheinnummer ein.' : gesperrt(gutschein)],
     [$('datum'), !tag ? 'Bitte gib das Einlösedatum ein.' : tag > heute() ? 'Das Datum liegt in der Zukunft.' : gutschein && tag < gutschein.ausgabedatum ? 'Das Einlösedatum liegt vor dem Ausgabedatum des Gutscheins.' : ''],
     [$('betrag'), !cent ? 'Bitte gib einen gültigen Betrag über 0,00 € ein.' : gutschein && cent > gutschein.restwertCent ? 'Ungültiger Betrag!' : ''],
     [$('beleg'), !/^\d{7}$/.test(beleg) ? 'Die Rechnungsnummer hat genau sieben Ziffern – führende Nullen bitte mit eingeben.' : beleg === nummer ? 'Das ist die Gutscheinnummer. Bitte gib die Nummer vom heutigen Kassenbeleg ein.' : ''],
@@ -125,8 +128,8 @@ $('formular').addEventListener('submit', async e => {
     $('speichern').textContent = f.ungeklaert ? 'Erneut versuchen' : 'Speichern';
     if (sitzungWeg(f)) return;
     if (f.ungeklaert) { $('meldung').textContent = f.status ? f.meldung : 'Keine Verbindung. Es ist noch nicht sicher, ob die Einlösung gespeichert wurde. „Erneut versuchen“ bucht sie höchstens einmal.'; return; }
-    if (['betrag', 'vollstaendig'].includes(f.code)) await ladeGutschein();   // ein anderes Gerät war schneller → neuer Restwert
-    if (f.code === 'unbekannt' || f.code === 'vollstaendig') feldFehler($('nummer'), f.meldung);
+    if (['betrag', 'vollstaendig', 'storniert'].includes(f.code)) await ladeGutschein();   // ein anderes Gerät war schneller → neuer Restwert
+    if (['unbekannt', 'vollstaendig', 'storniert'].includes(f.code)) feldFehler($('nummer'), f.meldung);
     else if (f.code === 'beleg') feldFehler($('beleg'), f.meldung);
     else if (f.code === 'datum') feldFehler($('datum'), f.meldung);
     else if (FELD[f.daten.feld]) feldFehler($(FELD[f.daten.feld]), f.meldung);

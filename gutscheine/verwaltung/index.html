@@ -50,6 +50,7 @@
     </div>
     <p class="meldung" id="meldung" role="alert"></p>
     <dl class="kennzahlen" id="kennzahlen"></dl>
+    <p class="leise klein" id="storniertZeile"></p>
 
     <section class="karte stapel">
       <h2>Alle Gutscheine</h2>
@@ -75,6 +76,67 @@
       <div><button type="button" id="sichern" class="knopf klein">Datensicherung herunterladen</button></div>
     </section>
   </div>
+
+  <dialog id="storno" class="dialog" aria-labelledby="stornoTitel">
+    <form id="stornoForm" class="stapel" novalidate autocomplete="off">
+      <h2 id="stornoTitel"></h2>
+      <p id="stornoBuchung"></p>
+      <fieldset id="stornoFelder" class="stapel">
+        <div class="wahl" role="radiogroup" aria-label="Was soll gebucht werden?">
+          <label><input type="radio" name="art" value="storno" checked>Nur stornieren</label>
+          <label><input type="radio" name="art" value="korrektur">Korrigieren</label>
+        </div>
+        <div id="ersatz" class="stapel" hidden>
+          <label class="feld">
+            <span class="feld-name" id="neuDatumName"></span>
+            <input type="date" id="neuDatum">
+            <span class="feld-fehler" role="alert"></span>
+          </label>
+          <label class="feld">
+            <span class="feld-name" id="neuBetragName"></span>
+            <span class="betragsfeld"><input type="text" id="neuBetrag" inputmode="decimal" maxlength="12"></span>
+            <span class="feld-fehler" role="alert"></span>
+          </label>
+          <div id="nurVerkauf" class="stapel">
+            <div class="feld" role="radiogroup" aria-labelledby="neuHerkunftName">
+              <span class="feld-name" id="neuHerkunftName">Rechnungsnummer von</span>
+              <div class="wahl">
+                <label><input type="radio" name="neuHerkunft" value="flatpay">Flatpay-Kassenbeleg</label>
+                <label><input type="radio" name="neuHerkunft" value="vr-smartguide">VR Smartguide</label>
+              </div>
+            </div>
+            <label class="feld">
+              <span class="feld-name">Richtige Rechnungsnummer = Gutscheinnummer</span>
+              <input type="text" id="neuNummer" class="nummer" maxlength="30" autocapitalize="characters" spellcheck="false">
+              <span class="feld-fehler" role="alert"></span>
+            </label>
+          </div>
+          <div id="nurEinloesung">
+            <label class="feld">
+              <span class="feld-name">Richtige Rechnungsnummer vom Kassenbeleg</span>
+              <input type="text" id="neuBeleg" class="nummer" inputmode="numeric" maxlength="7">
+              <span class="feld-fehler" role="alert"></span>
+            </label>
+          </div>
+        </div>
+        <label class="feld">
+          <span class="feld-name">Begründung (Pflicht)</span>
+          <textarea id="grund" rows="2" maxlength="300" placeholder="zum Beispiel: Betrag vertippt"></textarea>
+          <span class="feld-fehler" role="alert"></span>
+        </label>
+      </fieldset>
+      <div class="kasten hinweis">
+        <p><strong id="stornoFolge"></strong></p>
+        <p class="klein">Die bisherige Buchung bleibt im Verlauf sichtbar. Ein Storno lässt sich nicht zurücknehmen.</p>
+      </div>
+      <p class="meldung" id="stornoMeldung" role="alert"></p>
+      <div class="knopfreihe">
+        <button type="button" id="stornoAbbruch" class="knopf leise">Abbrechen</button>
+        <button type="submit" id="stornoBuchen" class="knopf haupt">Storno buchen</button>
+      </div>
+    </form>
+    <div id="stornoErgebnis" class="storno-ergebnis" role="status" tabindex="-1" hidden></div>
+  </dialog>
 
 </main>
 </body>

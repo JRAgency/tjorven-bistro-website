@@ -7,11 +7,12 @@
 //   POST einloesen        { vorgang, nummer, einloesedatum, betragCent, rechnungsnummer }              mitarbeiter
 //   POST nachschlagen     { nummer }   – nur lesen; POST, damit keine Nummer in Adressen und Protokollen steht
 //   POST vorgang          { vorgang }  – wurde diese Buchung gespeichert?                              mitarbeiter
+//   POST stornieren       { vorgang, gutschein, einloesung?, grund, ersatz? } – Gegenbuchung, auf Wunsch mit Korrektur    verwaltung
 //   GET  uebersicht       alle Gutscheine und Kennzahlen                                               verwaltung
 //   GET  datensicherung   vollständiger Abzug als Datei                                                verwaltung
 //   GET  sicherung        tägliche automatische Sicherung (Vercel Cron, Bearer CRON_SECRET)
 //
-// Es gibt absichtlich keine Anfrage zum Ändern oder Löschen von Buchungen.
+// Es gibt absichtlich keine Anfrage zum Ändern oder Löschen von Buchungen. Fehler werden gegengebucht (stornieren).
 
 import crypto from 'node:crypto';
 import { put } from '@vercel/blob';
@@ -65,7 +66,15 @@ const AKTIONEN = {
   },
   vorgang: {
     rolle: 'mitarbeiter',
-    los: async ({ daten }) => json({ buchung: await db.zuVorgang(regeln.vorgang(daten.vorgang)) }),
+    async los({ daten, rolle }) {
+      const buchung = await db.zuVorgang(regeln.vorgang(daten.vorgang));
+      if (buchung?.art === 'storno' && rolle !== 'verwaltung') return fehler(403, 'Dafür ist das Passwort der Verwaltung nötig.', { code: 'rolle' });
+      return json({ buchung });
+    },
+  },
+  stornieren: {
+    rolle: 'verwaltung', bucht: true,
+    los: async ({ daten, rolle }) => json({ buchung: await db.storniere(regeln.storno(daten), rolle) }),
   },
   uebersicht: { rolle: 'verwaltung', lesen: true, los: async () => json(await db.uebersicht()) },
   datensicherung: {
