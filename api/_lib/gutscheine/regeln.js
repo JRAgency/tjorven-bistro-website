@@ -1,0 +1,70 @@
+// Gutscheinverwaltung – Prüfung aller Eingaben auf dem Server (die Seiten prüfen nur zur Bequemlichkeit mit).
+// Beträge kommen immer als ganze Cent an. Die Datenbank prüft dieselben Regeln noch einmal (tools/gutscheine/schema.sql).
+
+export const MAX_CENT = 500000;              // 5.000,00 € – Schutz vor Tippfehlern, gleiche Grenze wie in der Datenbank
+export const FRUEHESTES_DATUM = '2015-01-01';
+const HERKUNFT = ['flatpay', 'vr-smartguide'];
+const FLATPAY = /^\d{7}$/;
+const VR = /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,29}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Eingabefehler: wird als 400 mit feld + Meldung beantwortet, gespeichert wird nichts */
+export class Eingabefehler extends Error {
+  constructor(feld, meldung) { super(meldung); this.feld = feld; }
+}
+
+export const heuteInBerlin = (jetzt = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(jetzt);
+
+/** Nummer als Text: äußere Leerzeichen weg, innere zusammengefasst. Führende Nullen bleiben. */
+const saubereNummer = w => (typeof w === 'string' ? w.trim().replace(/\s+/g, ' ') : '');
+
+/** Vergleichsform wie gutscheine.norm() in der Datenbank */
+export const norm = w => String(w).replace(/\s/g, '').toUpperCase();
+
+function datum(wert, feld) {
+  const gueltig = typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)
+    && !Number.isNaN(Date.parse(wert + 'T00:00:00Z')) && new Date(wert + 'T00:00:00Z').toISOString().slice(0, 10) === wert;
+  if (!gueltig || wert < FRUEHESTES_DATUM) throw new Eingabefehler(feld, 'Bitte gib ein gültiges Datum ein.');
+  if (wert > heuteInBerlin()) throw new Eingabefehler(feld, 'Das Datum liegt in der Zukunft.');
+  return wert;
+}
+
+function cent(wert, feld) {
+  if (!Number.isSafeInteger(wert) || wert <= 0) throw new Eingabefehler(feld, 'Bitte gib einen gültigen Betrag über 0,00 € ein.');
+  return wert;
+}
+
+export function vorgang(wert) {
+  if (typeof wert !== 'string' || !UUID.test(wert)) throw new Eingabefehler('vorgang', 'Die Anfrage ist ungültig. Bitte lade die Seite neu.');
+  return wert;
+}
+
+export function gutscheinnummer(wert) {
+  const nummer = saubereNummer(wert);
+  if (!nummer) throw new Eingabefehler('nummer', 'Bitte gib die Gutscheinnummer ein.');
+  if (!VR.test(nummer)) throw new Eingabefehler('nummer', 'Diese Gutscheinnummer ist ungültig.');
+  return nummer;
+}
+
+export function verkauf(d) {
+  const herkunft = d.herkunft;
+  if (!HERKUNFT.includes(herkunft)) throw new Eingabefehler('herkunft', 'Bitte wähle, woher die Rechnungsnummer stammt.');
+  const ausgabedatum = datum(d.ausgabedatum, 'ausgabedatum');
+  const ausgangswertCent = cent(d.ausgangswertCent, 'ausgangswert');
+  if (ausgangswertCent > MAX_CENT) throw new Eingabefehler('ausgangswert', 'Ein Gutschein kann höchstens 5.000,00 € wert sein.');
+  const nummer = saubereNummer(d.nummer);
+  if (!nummer) throw new Eingabefehler('nummer', 'Bitte gib die Rechnungsnummer ein.');
+  if (herkunft === 'flatpay' && !FLATPAY.test(nummer)) throw new Eingabefehler('nummer', 'Die Flatpay-Rechnungsnummer hat genau sieben Ziffern – führende Nullen bitte mit eingeben.');
+  if (herkunft !== 'flatpay' && !VR.test(nummer)) throw new Eingabefehler('nummer', 'Erlaubt sind Buchstaben, Ziffern, Leerzeichen und . - / _ (höchstens 30 Zeichen).');
+  return { vorgang: vorgang(d.vorgang), herkunft, ausgabedatum, ausgangswertCent, nummer };
+}
+
+export function einloesung(d) {
+  const nummer = gutscheinnummer(d.nummer);
+  const einloesedatum = datum(d.einloesedatum, 'einloesedatum');
+  const betragCent = cent(d.betragCent, 'betrag');
+  const rechnungsnummer = saubereNummer(d.rechnungsnummer);
+  if (!FLATPAY.test(rechnungsnummer)) throw new Eingabefehler('rechnungsnummer', 'Die Rechnungsnummer vom Flatpay-Kassenbeleg hat genau sieben Ziffern – führende Nullen bitte mit eingeben.');
+  if (norm(nummer) === rechnungsnummer) throw new Eingabefehler('rechnungsnummer', 'Das ist die Gutscheinnummer. Bitte gib die Rechnungsnummer vom heutigen Kassenbeleg ein.');
+  return { vorgang: vorgang(d.vorgang), nummer, einloesedatum, betragCent, rechnungsnummer };
+}

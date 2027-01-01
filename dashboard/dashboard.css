@@ -78,3 +78,7 @@ p { margin: .3rem 0; }
 .bildschirm-klick { position: absolute; inset: 0; z-index: 1; cursor: zoom-in; }
 .bildschirm-klick:hover { box-shadow: inset 0 0 0 3px var(--gruen); }
 .hinweis { max-width: 900px; margin-top: 20px; }
+@media (max-width: 440px) {   /* vier Knöpfe in einer Zeile */
+  .kopf-innen { gap: 6px 5px; }
+  .kopf-innen .knopf.klein { flex: 1 1 auto; padding-inline: 5px; font-size: .86rem; }
+}

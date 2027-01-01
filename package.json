@@ -1,7 +1,7 @@
 {
   "name": "tjorven-bistro-website",
   "private": true,
-  "description": "Statische Website des Tjorven Bistro. Vercel-Funktionen nutzen nur der interne Tagesabschluss (api/tagesabschluss) und die Verwaltung von Monitor 4 (api/monitore).",
+  "description": "Statische Website des Tjorven Bistro. Vercel-Funktionen nutzen nur der interne Tagesabschluss (api/tagesabschluss), die Verwaltung der Monitore (api/monitore) und die Gutscheinverwaltung (api/gutscheine).",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -9,6 +9,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "0.133.0",
     "@vercel/blob": "2.8.0",
-    "@vercel/functions": "3.9.11"
+    "@vercel/functions": "3.9.11",
+    "pg": "8.23.1"
   }
 }

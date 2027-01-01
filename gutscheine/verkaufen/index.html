@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!--
+  Gutscheinverwaltung – Gutschein verkaufen. Interner Bereich des Tjorven Bistro, nur auf Vercel (braucht /api/gutscheine/*).
+  Die Seite enthält keine Daten: Alles kommt erst nach der Anmeldung vom Server. Keine Zugangsdaten im Quelltext.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gutschein verkaufen – Tjorven Bistro (intern)</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/gutscheine/gutscheine.css">
+<script type="module" src="/gutscheine/verkaufen/verkaufen.js"></script>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-innen">
+    <img src="/images/tjorven-logo-gruen.png" alt="" class="kopf-logo" width="44" height="44">
+    <div class="kopf-titel">Gutscheine <span class="etikett">intern</span></div>
+    <a class="knopf leise klein" href="/gutscheine/">Übersicht</a>
+    <button type="button" id="abmelden" class="knopf leise klein" hidden>Abmelden</button>
+  </div>
+</header>
+<p class="testhinweis" id="testhinweis" hidden>Testversion – keine echten Gutscheine</p>
+
+<main class="inhalt">
+
+  <section id="anmeldung" class="karte anmeldekarte stapel" hidden>
+    <h1>Anmelden</h1>
+    <p class="leise">Gutscheine verkaufen, einlösen und nachschlagen.</p>
+    <form id="anmeldeForm" class="stapel" autocomplete="on">
+      <label class="feld">
+        <span class="feld-name">Passwort für Mitarbeiter</span>
+        <input type="password" id="passwort" name="passwort" autocomplete="current-password" required>
+      </label>
+      <p class="meldung" id="anmeldeMeldung" role="alert"></p>
+      <button type="submit" class="knopf haupt gross">Anmelden</button>
+    </form>
+  </section>
+
+  <p class="meldung zentriert" id="startMeldung" role="alert"></p>
+
+  <div id="app" class="schmal stapel" hidden>
+    <h1>Gutschein verkaufen</h1>
+    <p class="kasten hinweis" id="hinweis" role="status" hidden></p>
+
+    <form id="formular" class="karte stapel" novalidate autocomplete="off">
+      <fieldset id="felder" class="stapel">
+        <label class="feld">
+          <span class="feld-name">Ausgabedatum</span>
+          <input type="date" id="datum" required>
+          <span class="feld-fehler" role="alert"></span>
+        </label>
+        <label class="feld">
+          <span class="feld-name">Ausgangswert</span>
+          <span class="betragsfeld"><input type="text" id="betrag" inputmode="decimal" placeholder="50,00" maxlength="12" required></span>
+          <span class="feld-hinweis" id="betragGelesen"></span>
+          <span class="feld-fehler" role="alert"></span>
+        </label>
+        <div class="feld" role="radiogroup" aria-labelledby="herkunftName">
+          <span class="feld-name" id="herkunftName">Rechnungsnummer von</span>
+          <div class="wahl">
+            <label><input type="radio" name="herkunft" value="flatpay" checked>Flatpay-Kassenbeleg</label>
+            <label><input type="radio" name="herkunft" value="vr-smartguide">VR Smartguide</label>
+          </div>
+        </div>
+        <label class="feld">
+          <span class="feld-name">Rechnungsnummer = Gutscheinnummer</span>
+          <input type="text" id="nummer" class="nummer" maxlength="30" autocapitalize="characters" spellcheck="false" required>
+          <span class="feld-hinweis" id="nummerHinweis"></span>
+          <span class="feld-fehler" role="alert"></span>
+        </label>
+      </fieldset>
+      <p class="meldung" id="meldung" role="alert"></p>
+      <button type="submit" id="speichern" class="knopf haupt gross">Speichern</button>
+    </form>
+
+    <section id="ergebnis" class="karte ergebnis" role="status" tabindex="-1" hidden></section>
+    <div id="danach" class="knopfreihe" hidden>
+      <button type="button" id="weiter" class="knopf haupt">Weiteren Gutschein verkaufen</button>
+      <a class="knopf" href="/gutscheine/">Zur Übersicht</a>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>

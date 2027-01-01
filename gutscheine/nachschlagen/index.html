@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!--
+  Gutscheinverwaltung – Gutschein nachschlagen. Interner Bereich des Tjorven Bistro, nur auf Vercel (braucht /api/gutscheine/*).
+  Die Seite enthält keine Daten: Alles kommt erst nach der Anmeldung vom Server. Keine Zugangsdaten im Quelltext.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gutschein nachschlagen – Tjorven Bistro (intern)</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/gutscheine/gutscheine.css">
+<script type="module" src="/gutscheine/nachschlagen/nachschlagen.js"></script>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-innen">
+    <img src="/images/tjorven-logo-gruen.png" alt="" class="kopf-logo" width="44" height="44">
+    <div class="kopf-titel">Gutscheine <span class="etikett">intern</span></div>
+    <a class="knopf leise klein" href="/gutscheine/">Übersicht</a>
+    <button type="button" id="abmelden" class="knopf leise klein" hidden>Abmelden</button>
+  </div>
+</header>
+<p class="testhinweis" id="testhinweis" hidden>Testversion – keine echten Gutscheine</p>
+
+<main class="inhalt">
+
+  <section id="anmeldung" class="karte anmeldekarte stapel" hidden>
+    <h1>Anmelden</h1>
+    <p class="leise">Gutscheine verkaufen, einlösen und nachschlagen.</p>
+    <form id="anmeldeForm" class="stapel" autocomplete="on">
+      <label class="feld">
+        <span class="feld-name">Passwort für Mitarbeiter</span>
+        <input type="password" id="passwort" name="passwort" autocomplete="current-password" required>
+      </label>
+      <p class="meldung" id="anmeldeMeldung" role="alert"></p>
+      <button type="submit" class="knopf haupt gross">Anmelden</button>
+    </form>
+  </section>
+
+  <p class="meldung zentriert" id="startMeldung" role="alert"></p>
+
+  <div id="app" class="schmal stapel" hidden>
+    <h1>Gutschein nachschlagen</h1>
+    <form id="formular" class="karte stapel" novalidate autocomplete="off">
+      <label class="feld">
+        <span class="feld-name">Gutscheinnummer</span>
+        <input type="text" id="nummer" class="nummer" maxlength="30" autocapitalize="characters" spellcheck="false" required>
+        <span class="feld-hinweis">Steht auf dem Gutschein – führende Nullen mit eingeben.</span>
+        <span class="feld-fehler" role="alert"></span>
+      </label>
+      <p class="meldung" id="meldung" role="alert"></p>
+      <button type="submit" id="suchen" class="knopf haupt gross">Gutschein suchen</button>
+    </form>
+    <div id="treffer" class="stapel" role="status"></div>
+  </div>
+
+</main>
+</body>
+</html>

@@ -66,7 +66,7 @@
     $('monitore').replaceChildren();   // ohne Anmeldung keine Vorschauen
     $('uebersicht').hidden = true;
     $('anmeldung').hidden = false;
-    for (const id of ['abmelden', 'neuLaden', 'zurVerwaltung']) $(id).hidden = true;
+    for (const id of ['abmelden', 'neuLaden', 'zurVerwaltung', 'zuGutscheinen']) $(id).hidden = true;
     $('anmeldeMeldung').textContent = text || '';
     $('passwort').value = '';
     $('passwort').focus();
@@ -76,7 +76,7 @@
     $('anmeldung').hidden = true;
     $('startMeldung').textContent = '';
     $('uebersicht').hidden = false;
-    for (const id of ['abmelden', 'neuLaden', 'zurVerwaltung']) $(id).hidden = false;
+    for (const id of ['abmelden', 'neuLaden', 'zurVerwaltung', 'zuGutscheinen']) $(id).hidden = false;
     vorschauenAufbauen();
   }
 

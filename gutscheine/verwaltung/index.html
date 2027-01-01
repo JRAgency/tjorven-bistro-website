@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!--
+  Gutscheinverwaltung – Verwaltung. Interner Bereich des Tjorven Bistro, nur auf Vercel (braucht /api/gutscheine/*).
+  Die Seite enthält keine Daten: Alles kommt erst nach der Anmeldung vom Server. Keine Zugangsdaten im Quelltext.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gutscheine – Verwaltung – Tjorven Bistro (intern)</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/gutscheine/gutscheine.css">
+<script type="module" src="/gutscheine/verwaltung/verwaltung.js"></script>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-innen">
+    <img src="/images/tjorven-logo-gruen.png" alt="" class="kopf-logo" width="44" height="44">
+    <div class="kopf-titel">Gutscheine <span class="etikett">intern</span></div>
+    <a class="knopf leise klein" href="/gutscheine/">Übersicht</a>
+    <button type="button" id="abmelden" class="knopf leise klein" hidden>Sperren</button>
+  </div>
+</header>
+<p class="testhinweis" id="testhinweis" hidden>Testversion – keine echten Gutscheine</p>
+
+<main class="inhalt">
+
+  <section id="anmeldung" class="karte anmeldekarte stapel" hidden>
+    <h1>Verwaltung</h1>
+    <p class="leise">Alle Gutscheine, Verläufe und Summen. Dieser Bereich hat ein eigenes Passwort und sperrt sich nach 60 Minuten.</p>
+    <form id="anmeldeForm" class="stapel" autocomplete="on">
+      <label class="feld">
+        <span class="feld-name">Passwort der Verwaltung</span>
+        <input type="password" id="passwort" name="passwort" autocomplete="current-password" required>
+      </label>
+      <p class="meldung" id="anmeldeMeldung" role="alert"></p>
+      <button type="submit" class="knopf haupt gross">Anmelden</button>
+    </form>
+  </section>
+
+  <p class="meldung zentriert" id="startMeldung" role="alert"></p>
+
+  <div id="app" class="stapel" hidden>
+    <div class="titelzeile">
+      <h1>Gutschein-Verwaltung</h1>
+      <p class="leise klein" id="stand"></p>
+    </div>
+    <p class="meldung" id="meldung" role="alert"></p>
+    <dl class="kennzahlen" id="kennzahlen"></dl>
+
+    <section class="karte stapel">
+      <h2>Alle Gutscheine</h2>
+      <div class="werkzeug">
+        <label class="feld">
+          <span class="feld-name">Suchen</span>
+          <input type="search" id="suche" placeholder="Gutschein- oder Rechnungsnummer" autocomplete="off">
+        </label>
+        <div class="filter" id="filter" role="group" aria-label="Nach Status filtern"></div>
+        <label class="feld nur-handy">
+          <span class="feld-name">Sortieren</span>
+          <select id="sortierung"></select>
+        </label>
+      </div>
+      <p class="leise klein" id="anzahl" role="status"></p>
+      <div id="tabelle"></div>
+      <button type="button" id="mehr" class="knopf" hidden>Weitere anzeigen</button>
+    </section>
+
+    <section class="karte stapel">
+      <h2>Datensicherung</h2>
+      <p id="sicherung"></p>
+      <div><button type="button" id="sichern" class="knopf klein">Datensicherung herunterladen</button></div>
+    </section>
+  </div>
+
+</main>
+</body>
+</html>
