@@ -28,16 +28,35 @@ Deployment, verweigert das Programm jede Buchung.
 Der Besitzer-Zugang der Datenbank gehört nie ins Vercel-Projekt. Die Neon-Datenbank deshalb **nicht** mit dem Projekt
 verbinden („Connect Project“), sonst legt Vercel ihn dort als Variable ab.
 
+## Veröffentlichen ist zweistufig
+
+Seit 01.01.2027 ist in Vercel „Auto-assign Custom Production Domains“ **aus** (Settings → Environments → Production → Branch Tracking).
+Die Monitor-Adresse wechselt deshalb nur noch durch eine ausdrückliche Freigabe. Ein Push auf `main` und jedes andere neue
+Production-Deployment wartet („Staged“). In einem leeren Testprojekt geprüft: gilt auch für `<projekt>.vercel.app`, bleibt nach
+`promote` und `rollback` über die CLI bestehen, Nachtaufträge laufen erst ab der Freigabe.
+
+1. `npx vercel promote <vorschau>` – baut aus der Vorschau einen Production-Stand mit den echten Variablen. Die Monitore bleiben, wie sie sind.
+2. Diesen Stand unter seiner eigenen Adresse prüfen.
+3. `npx vercel promote <wartender Stand>` – schaltet die Monitor-Adresse in Sekunden um, ohne neuen Build.
+
+Nicht davon geschützt: eine bewusste Freigabe, `vercel alias`, Umbenennen oder Löschen des Projekts. `<projekt>-<konto>.vercel.app`
+zeigt immer den neuesten Production-Stand, auch einen wartenden; diese Adresse nirgends verwenden.
+
 ## Erste Inbetriebnahme
 
-1. Neue, leere Neon-Datenbank in Frankfurt anlegen (Vercel → Storage), nicht mit dem Projekt verbinden.
+1. Neue, leere Neon-Datenbank in Frankfurt anlegen, nicht mit dem Projekt verbinden (Ordner ohne Vercel-Verknüpfung):
+   `npx vercel integration add neon --name tjorven-gutscheine-echt -m region=fra1 -m auth=false --no-connect --no-env-pull`
+   Danach in Neon den Verlauf für „Instant restore“ auf 7 Tage stellen (Vorgabe im Launch-Tarif: 1 Tag).
 2. `GUTSCHEINE_BESITZER_URL=… node tools/gutscheine/einrichten.mjs --umgebung echt --ausgabe <datei>` – bricht ab, falls schon etwas darin ist.
 3. `GUTSCHEINE_DATABASE_URL` (aus `<datei>`), `GUTSCHEINE_SESSION_SECRET` und `CRON_SECRET` für Production setzen, `<datei>` löschen.
-4. `node tools/gutscheine/passwort.mjs --vercel echt` – gibt der Betreiber selbst ein.
-5. Feature-Branch in den Betriebs-Branch übernehmen, Vorschau prüfen, dann `vercel promote <deployment>`.
-6. Sofort prüfen: Monitore, Bestellung, Monitorverwaltung, Tagesabschluss, Gutscheine; Vercel → Settings → Cron Jobs zeigt zwei Aufträge.
-7. Erste Sicherung sofort auslösen: `curl -H "Authorization: Bearer $CRON_SECRET" https://tjorven-bistro-website.vercel.app/api/gutscheine/sicherung/`
-   → `{"ok":true,…}`. Diese Sicherung in eine leere Testdatenbank zurückspielen (siehe unten).
+4. `node tools/gutscheine/passwort.mjs --vercel echt` – gibt der Betreiber selbst ein. Muss **vor** Schritt 5 passieren.
+5. Feature-Branch in den Betriebs-Branch übernehmen (reines Vorspulen), Vorschau prüfen, dann zweistufig veröffentlichen (siehe oben).
+6. Am wartenden Stand, noch vor der Freigabe: Monitore, Bestellung, Monitorverwaltung und Tagesabschluss mit dem bisherigen Stand vergleichen,
+   Schnittstellen ohne Anmeldung → 401, erste Sicherung auslösen:
+   `curl -H "Authorization: Bearer $CRON_SECRET" <adresse>/api/gutscheine/sicherung/` → `{"ok":true,…}`.
+   Diese Sicherung in eine leere Testdatenbank zurückspielen (siehe unten). Keine Probebuchung in der echten Datenbank, sie ließe sich nicht löschen.
+7. Freigeben, alles erneut prüfen; Vercel → Settings → Cron Jobs zeigt zwei Aufträge. Bei einer Abweichung sofort `npx vercel rollback`.
+8. Am nächsten Morgen: Datei der Nacht im Blob-Speicher vorhanden, kein Hinweis auf der Startseite.
 
 ## Nächtliche Sicherung
 
@@ -59,14 +78,17 @@ Vorhandene Buchungen werden dabei nie verändert; zurückgespielt wird immer in 
 3. `GUTSCHEINE_DATABASE_URL` auf die neue Datenbank stellen und neu veröffentlichen. Buchungen seit der Sicherung von den Papiergutscheinen
    und Kassenbelegen nacherfassen.
 
-## Updates und Rollback
+## Updates, Passwortwechsel und Rollback
 
 - Die Buchungen liegen außerhalb der Deployments. Weder Update noch Rollback ändert sie (geprüft: neue und alte Version abwechselnd auf derselben Datenbank).
-- Ein Rollback bringt auch die **alten** Cron-Aufträge und Variablen zurück. Nach einem Rollback auf eine Version ohne Gutscheine fehlen
-  Seiten und nächtliche Sicherung; nach einem Passwortwechsel gilt wieder das alte Passwort.
-- Nach einem Rollback ordnet Vercel neue Deployments nicht mehr automatisch der Adresse zu, bis wieder eines mit `vercel promote` freigegeben wird.
-- Production-Branch in Vercel ist `main` (alter Stand ohne Monitore). Ein Push auf `main` würde die Monitor-Adresse ersetzen.
-  Deshalb die automatische Zuordnung abschalten (Settings → Environments → Production → „Auto-assign Custom Production Domains“).
+- **Passwort ändern:** `passwort.mjs --vercel echt`, dann `npx vercel redeploy <aktueller Stand> --target production` und den neuen Stand mit
+  `npx vercel promote` freigeben. Erst dann gilt das neue Passwort und alle sind abgemeldet.
+- **Rollback:** `npx vercel rollback`. Er bringt auch die **alten** Cron-Aufträge und Variablen zurück. Nach einem Rollback auf eine Version
+  ohne Gutscheine fehlen Seiten und nächtliche Sicherung; nach einem Passwortwechsel gilt wieder das alte Passwort.
+  Im Hobby-Tarif geht das nur auf den unmittelbar vorigen Stand.
+- Nach jedem Rollback prüfen, ob „Auto-assign Custom Production Domains“ noch aus ist: Laut Vercel schaltet das Rückgängigmachen eines
+  Rollbacks die Automatik wieder ein (über die CLI war das im Test nicht so).
+- Production-Branch in Vercel ist weiterhin `main` (alter Stand ohne Monitore). Einen wartenden Stand von `main` nie freigeben.
 - Datenbankänderungen nur ergänzend: erst Sicherung, dann neue Spalten oder Tabellen mit Vorgabewert, dann das neue Programm.
   Nichts umbenennen oder löschen, sonst läuft die vorige Version nach einem Rollback nicht mehr.
 
