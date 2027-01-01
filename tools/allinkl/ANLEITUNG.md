@@ -20,9 +20,11 @@ Die Seiten sind dieselben Dateien wie in der Vercel-Version (`gutscheine/`). Nur
 
 Im KAS (macht der Betreiber):
 
-1. Unteraccount anlegen: 1 Subdomain, 3 Datenbanken, 1 Cronjob, SSH. PHP 8.4 für die Subdomain wählen, SSL (Let's Encrypt) einschalten.
+1. Im Hauptaccount unter „Accounts“ einen neuen Account für die **Subdomain** `gutscheine` unter `tjorven-bistro.de` anlegen: 3 Datenbanken,
+   1 Cronjob, alles Übrige so klein wie möglich. Nie die ganze Domain verschieben, sonst zieht die Website mit um.
+   Für die Subdomain PHP 8.4 wählen und SSL (Let's Encrypt) einschalten.
 2. Drei leere Datenbanken anlegen: Test, Rückspielprobe, Echtbetrieb. Der jeweilige Zugang wird in Schritt 5 abgefragt und steht danach nur in `intern/konfiguration.php`.
-3. Den öffentlichen SSH-Schlüssel beim SSH-Zugang des Unteraccounts eintragen.
+3. Im Hauptaccount unter „Tools → SSH-Zugänge“ **beim neuen Account** SSH einschalten und den öffentlichen Schlüssel eintragen. Andere Zeilen nicht anfassen.
 
 Auf dem Rechner und per SSH:
 
@@ -75,8 +77,9 @@ Kosten: GitHub Actions ist für öffentliche Repositories kostenlos. Wird das Re
 - Jede Nacht eine Datei mit Prüfsumme. Vorher rechnet das Programm jeden Restwert nach und vergleicht mit der vorigen Sicherung: Fehlt eine
   Buchung oder wurde eine verändert, schlägt die Sicherung an und die gute Datei bleibt.
 - Ausfall sichtbar: E-Mail des Cronjobs, nach 36 Stunden zusätzlich ein Hinweis auf der Startseite.
-- Die Dateien liegen auf demselben Webspace wie die Datenbank. Deshalb zusätzlich: in `konfiguration.php` `'kopie_an'` und `'kopie_von'` setzen
-  (wöchentliche Kopie per E-Mail, ab Werk aus) oder regelmäßig „Datensicherung herunterladen“ in der Verwaltung.
+- Zweite Kopie außerhalb des Webspaces: `node tools/allinkl/gutscheine.mjs sicherungen` holt fehlende Dateien verschlüsselt über SSH auf diesen
+  Rechner, prüft jede Prüfsumme und legt sie in `~/Tjorven-Gutscheine-Sicherungen` ab (nicht in OneDrive, Festplatte mit FileVault verschlüsselt).
+  Per E-Mail wird nie eine Sicherung verschickt.
 - ALL-INKL sichert Datenbank und Webspace zusätzlich, laut eigener Angabe freiwillig und ohne Zusage.
 
 ## Wiederherstellen

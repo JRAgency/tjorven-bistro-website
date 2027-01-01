@@ -5,7 +5,7 @@
 //   1. jeder Restwert aus dem Verlauf nachgerechnet stimmt,
 //   2. jede Buchung der vorigen Sicherung unverändert enthalten ist (Buchungen dürfen nur dazukommen),
 //   3. die Datei nach dem Ablegen zurückgelesen und gleich ist.
-// Dateien werden nie gelöscht. Einmal je Woche geht eine Kopie per E-Mail außer Haus, wenn kopie_an gesetzt ist.
+// Dateien werden nie gelöscht. Die zweite Kopie holt tools/allinkl/gutscheine.mjs über SSH ab; per E-Mail geht nie eine Sicherung hinaus.
 
 declare(strict_types=1);
 namespace Gutscheine;
@@ -68,23 +68,5 @@ function sichere(Datenbank $db, array $konfig): int
     if (leseSicherung("$ziel.neu")['pruefsumme'] !== $a['pruefsumme'] || file_get_contents("$ziel.neu") !== $inhalt) throw new Sicherungsfehler('Datei nicht lesbar');
     if (!rename("$ziel.neu", $ziel)) throw new Sicherungsfehler('Datei nicht abgelegt');
     $db->merkeSicherung(basename($ziel), $a);
-    schickeKopie($ziel, $inhalt, $konfig);
     return count($a['gutscheine']);
-}
-
-/** einmal je Kalenderwoche eine Kopie per E-Mail; scheitert sie, bleibt die Sicherung selbst gültig */
-function schickeKopie(string $datei, string $inhalt, array $konfig): void
-{
-    if ($konfig['kopie_an'] === '') return;
-    $merker = dirname($datei) . '/letzte-kopie.txt';
-    $woche = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Berlin')))->format('o-\WW');
-    if (@file_get_contents($merker) === $woche) return;
-    $grenze = 'kopie-' . bin2hex(random_bytes(12));
-    $text = "Wöchentliche Kopie der Gutschein-Datensicherung. Bitte aufbewahren, es ist nichts zu tun.\r\n";
-    $ok = mail($konfig['kopie_an'], '=?UTF-8?B?' . base64_encode('Tjorven Bistro: Gutschein-Datensicherung ' . $woche) . '?=',
-        "--$grenze\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
-        . "--$grenze\r\nContent-Type: application/json\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"" . basename($datei) . "\"\r\n\r\n"
-        . chunk_split(base64_encode($inhalt)) . "--$grenze--\r\n",
-        "From: {$konfig['kopie_von']}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"$grenze\"");
-    if ($ok) file_put_contents($merker, $woche); else error_log('[gutscheine] Kopie der Sicherung nicht verschickt');
 }

@@ -29,6 +29,6 @@ function konfiguration(?string $datei = null): array
     $datei ??= INTERN . '/konfiguration.php';
     return (is_file($datei) ? require $datei : []) + [
         'umgebung' => 'test', 'datenbank' => null, 'passwort' => [], 'sitzungsschluessel' => '', 'sicherungsschluessel' => '',
-        'sicherungen' => INTERN . '/sicherungen', 'kopie_an' => '', 'kopie_von' => '',
+        'sicherungen' => INTERN . '/sicherungen',
     ];
 }

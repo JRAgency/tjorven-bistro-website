@@ -5,6 +5,7 @@
 //   node tools/allinkl/gutscheine.mjs kontrolle            stimmt der laufende Stand Datei für Datei mit seinem Commit überein?
 //   node tools/allinkl/gutscheine.mjs zurueck              voriger Stand
 //   node tools/allinkl/gutscheine.mjs stand                was läuft gerade?
+//   node tools/allinkl/gutscheine.mjs sicherungen          nächtliche Sicherungen über SSH auf diesen Rechner holen und prüfen
 //
 // Freigegeben wird nur ein Commit, der auf GitHub liegt und dessen Prüfungen dort bestanden sind.
 //
@@ -21,7 +22,7 @@ import path from 'node:path';
 import { ausfuehren, einstellungen, geprueft, gleichzeitig, hole, summe, warte } from './gemeinsam.mjs';
 import { baue, commitVon } from './paket.mjs';
 
-const AUFRUF = 'Aufruf: node tools/allinkl/gutscheine.mjs hochladen|freigeben <commit> | kontrolle | zurueck | stand';
+const AUFRUF = 'Aufruf: node tools/allinkl/gutscheine.mjs hochladen|freigeben <commit> | kontrolle | zurueck | stand | sicherungen';
 
 function verbindung() {
   const v = { php: 'php', ...einstellungen('gutscheine.json') };
@@ -113,6 +114,23 @@ const BEFEHLE = {
     const e = await kontrolle(v, ohneOrdner(jetzt), 2);
     if (e.falsch.length) throw new Error(`Abweichungen: ${e.falsch.join(', ')}`);
     console.log(`Online läuft genau ${jetzt.slice(0, 7)}: ${e.anzahl} Dateien gleich, Schnittstelle ohne Passwort gesperrt.`);
+  },
+  /** zweite Kopie außerhalb des Webspaces; vorhandene Dateien früherer Tage werden nie überschrieben */
+  sicherungen() {
+    const v = verbindung(), ziel = v.sicherungen || path.join(os.homedir(), 'Tjorven-Gutscheine-Sicherungen');
+    fs.mkdirSync(ziel, { recursive: true, mode: 0o700 });
+    const namen = entfernt(v, 'ls intern/sicherungen').split('\n').filter(n => /^gutscheine-\d{4}-\d\d-\d\d(-TEST)?\.json$/.test(n)).sort();
+    if (!namen.length) throw new Error('Auf dem Webspace liegt noch keine Sicherung.');
+    let neu = 0;
+    for (const n of namen) {
+      if (fs.existsSync(path.join(ziel, n)) && n !== namen.at(-1)) continue;   // die des letzten Tages kann sich noch ändern
+      const text = entfernt(v, `cat intern/sicherungen/${n}`), a = JSON.parse(text);
+      if (a.system !== 'tjorven-gutscheine' || summe(JSON.stringify(a.gutscheine)) !== a.pruefsumme) throw new Error(`${n} ist beschädigt und wurde nicht übernommen.`);
+      fs.writeFileSync(path.join(ziel, `${n}.neu`), text, { mode: 0o600 });
+      fs.renameSync(path.join(ziel, `${n}.neu`), path.join(ziel, n));
+      neu++;
+    }
+    console.log(`${neu} Sicherung(en) geholt und geprüft, neueste: ${namen.at(-1)}. Ordner: ${ziel}`);
   },
   async zurueck() {
     const v = verbindung(), jetzt = laufend(v);
