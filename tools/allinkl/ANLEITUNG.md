@@ -20,8 +20,8 @@ Die Seiten sind dieselben Dateien wie in der Vercel-Version (`gutscheine/`). Nur
 
 Im KAS (macht der Betreiber):
 
-1. Unteraccount anlegen: 1 Subdomain, 1 Datenbank, 1 Cronjob, SSH. PHP 8.4 für die Subdomain wählen, SSL (Let's Encrypt) einschalten.
-2. Neue, leere Datenbank anlegen. Der Zugang wird in Schritt 5 abgefragt und steht danach nur in `intern/konfiguration.php`.
+1. Unteraccount anlegen: 1 Subdomain, 3 Datenbanken, 1 Cronjob, SSH. PHP 8.4 für die Subdomain wählen, SSL (Let's Encrypt) einschalten.
+2. Drei leere Datenbanken anlegen: Test, Rückspielprobe, Echtbetrieb. Der jeweilige Zugang wird in Schritt 5 abgefragt und steht danach nur in `intern/konfiguration.php`.
 3. Den öffentlichen SSH-Schlüssel beim SSH-Zugang des Unteraccounts eintragen.
 
 Auf dem Rechner und per SSH:
