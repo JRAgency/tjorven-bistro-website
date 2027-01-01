@@ -186,8 +186,8 @@ export function verlauf(g, knopf = null) {
       ['Storno', el('span', '', b.zuNr === null ? `Verkauf storniert (${euro(b.betragCent)})` : `Storno zu ${b.rechnungsnummer}`, b.grund ? el('span', 'herkunft', `Grund: ${b.grund}`) : '')],
       ['Betrag', b.zuNr === null ? '–' : euro(-b.betragCent), 'zahl'], ['Restwert danach', euro(b.restwertCent), 'zahl'], ...(knopf ? [['', [], 'bedienung']] : []))
     : zeile(b.storniert ? 'storniert' : '', ['Einlösedatum', datumDeutsch(b.datum)],
-      ['Rechnungsnummer', el('span', '', el('span', 'beleg', b.rechnungsnummer), b.storniert ? el('span', 'vermerk', 'storniert') : b.korrektur ? el('span', 'vermerk', 'Korrektur') : '')],
-      ['Betrag', euro(b.betragCent), 'zahl'], ['Restwert danach', euro(b.restwertCent), 'zahl'], ...(knopf ? [['', b.storniert ? [] : knopf(b), 'bedienung']] : []))));
+      ['Rechnungsnummer', el('span', '', b.storniert ? el('s', '', b.rechnungsnummer) : b.rechnungsnummer, b.storniert ? el('span', 'vermerk', 'storniert') : b.korrektur ? el('span', 'vermerk', 'Korrektur') : '')],
+      ...[['Betrag', euro(b.betragCent)], ['Restwert danach', euro(b.restwertCent)]].map(([name, wert]) => [name, b.storniert ? el('s', '', wert) : wert, 'zahl']), ...(knopf ? [['', b.storniert ? [] : knopf(b), 'bedienung']] : []))));
   return el('table', 'verlauf', el('thead', '', kopf), el('tbody', '', ...zeilen));
 }
 

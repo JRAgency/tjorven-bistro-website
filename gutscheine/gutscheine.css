@@ -164,7 +164,7 @@ td.verlaufszelle { padding: 0 10px 16px; }
 .verlauf th { background: var(--sand); color: var(--tinte); }
 .verlauf th, .verlauf td { padding: 8px 12px; }
 .verlauf tr:last-child td { border-bottom: 0; }
-.verlauf .storniert .beleg, .verlauf .storniert .zahl { text-decoration: line-through; color: var(--grau); }
+.verlauf s { color: var(--grau); }
 .verlauf .gegenbuchung { background: #fdf6f0; }
 .vermerk { display: inline-block; margin-left: 8px; font-size: .85rem; font-weight: 600; color: var(--orange); }
 .verlauf .storniert .vermerk { color: var(--rot); }
@@ -172,7 +172,6 @@ td.verlaufszelle { padding: 0 10px 16px; }
 .bedienung .knopf { white-space: nowrap; }
 .verlaufszelle > p { margin-top: 10px; }
 .ungueltig > td { color: var(--grau); }
-.ungueltig > td:nth-child(4) { text-decoration: line-through; }
 
 /* Dialog: stornieren und korrigieren */
 .dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; margin: auto; padding: 22px; border: 0; border-radius: var(--radius); background: var(--weiss); color: var(--tinte); box-shadow: 0 12px 40px rgba(26, 24, 22, .3); }

@@ -74,7 +74,7 @@ function zeile(g) {
   });
   const tr = el('tr', `${offen ? 'offen-zeile' : ''} ${g.status === 'storniert' ? 'ungueltig' : ''}`.trim(),
     zelle('Gutscheinnummer', '', el('strong', '', g.nummer)), zelle('Rechnungsnummer des Kaufs', '', el('span', '', g.nummer, el('span', 'herkunft', HERKUNFT[g.herkunft]))), zelle('Ausgabedatum', '', datumDeutsch(g.ausgabedatum)),
-    zelle('Ausgangswert', 'zahl', euro(g.ausgangswertCent)), zelle('Eingelöst', 'zahl', euro(g.eingeloestCent)), zelle('Restwert', 'zahl', el('strong', '', euro(g.restwertCent))), zelle('Status', '', statusMarke(g.status)), el('td', 'aktion', knopf));
+    zelle('Ausgangswert', 'zahl', g.status === 'storniert' ? el('s', '', euro(g.ausgangswertCent)) : euro(g.ausgangswertCent)), zelle('Eingelöst', 'zahl', euro(g.eingeloestCent)), zelle('Restwert', 'zahl', el('strong', '', euro(g.restwertCent))), zelle('Status', '', statusMarke(g.status)), el('td', 'aktion', knopf));
   tr.dataset.gutschein = g.nummer;
   tr.dataset.id = g.id;
   if (!offen) return [tr];
