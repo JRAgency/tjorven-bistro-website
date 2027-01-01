@@ -1,0 +1,41 @@
+# Gutscheinverwaltung auf ALL-INKL – Webserver-Regeln. Öffentlich ist nur dieser Ordner; Programm, Zugangsdaten und
+# Sicherungen liegen daneben in „intern“.
+
+Options -MultiViews -Indexes
+DirectoryIndex index.html index.php
+AddType text/javascript .js
+AddType font/woff2 .woff2
+
+RewriteEngine On
+
+# immer verschlüsselt (außer bei lokalen Tests)
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# versteckte Dateien nie ausliefern
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule (^|/)\. - [F]
+
+# PHP bekommt „Authorization“ sonst nicht zu sehen (Anmeldung des Cronjobs)
+RewriteRule ^api/gutscheine/([a-z]+)/?$ api/gutscheine/index.php [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
+
+RewriteRule ^$ /gutscheine/ [R=302,L]
+# das interne Dashboard bleibt auf Vercel
+RewriteRule ^dashboard/?$ https://tjorven-bistro-website.vercel.app/dashboard/ [R=302,L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|png|ico|woff2|json)$">
+    Header set X-Frame-Options "DENY"
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "no-referrer"
+    Header set X-Robots-Tag "noindex, nofollow"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  </FilesMatch>
+  <FilesMatch "\.(html|css|js|json)$">
+    Header set Cache-Control "no-store, max-age=0"
+  </FilesMatch>
+  Header always set Strict-Transport-Security "max-age=2592000" "expr=%{HTTPS} == 'on'"
+</IfModule>

@@ -1,0 +1,46 @@
+# Automatische Prüfungen bei jedem Push. Sie veröffentlichen nichts und kennen keine Zugangsdaten:
+# Veröffentlicht wird danach auf Freigabe vom eigenen Rechner aus (tools/allinkl/ANLEITUNG.md).
+name: Prüfungen
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruefungen-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  projekt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Keine privaten Dateien, keine Zugangsdaten, kein Syntaxfehler
+        run: bash tools/allinkl/pruefe-projekt.sh
+
+  gutscheine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # ALL-INKL: MariaDB 10.6.28. „ohne“ = der Server erlaubt keine Trigger, wie es dort zu erwarten ist.
+        include:
+          - { php: '8.3', trigger: ohne }
+          - { php: '8.4', trigger: ohne }
+          - { php: '8.5', trigger: mit }
+    name: Gutscheine (PHP ${{ matrix.php }}, ${{ matrix.trigger }} Trigger)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Testserver wie auf ALL-INKL
+        run: bash tools/allinkl/testserver.sh ${{ matrix.php }} ${{ matrix.trigger }}
+      - name: Schnittstelle, Berechnung, Berechtigungen, gleichzeitige Buchungen
+        run: node tools/gutscheine/pruefung.mjs https://localhost:8470 https://127.0.0.1:8470
+        env: { PW_M: test-mitarbeiter, PW_V: test-verwaltung, NODE_EXTRA_CA_CERTS: /tmp/gutscheine/tls.pem }
+      - name: Datenbankschutz, Sicherung, Wiederherstellung, Webserver
+        run: docker exec -u www-data web php /projekt/tools/allinkl/pruefe-server.php /konto/intern/staende/${{ github.sha }} https://localhost:8470 /konto/zweite.php
+      - name: Fehlerprotokoll
+        if: always()
+        run: docker exec web sh -c 'cat /konto/intern/protokoll.log 2>/dev/null; tail -n 20 /var/log/apache2/error.log 2>/dev/null' || true
