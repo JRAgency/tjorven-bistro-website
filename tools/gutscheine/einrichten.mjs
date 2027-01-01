@@ -3,6 +3,7 @@
 //   GUTSCHEINE_BESITZER_URL=postgres://… node tools/gutscheine/einrichten.mjs --umgebung test --ausgabe <datei>
 //
 // GUTSCHEINE_BESITZER_URL = Verbindung des Datenbank-Besitzers; sie gehört NICHT in das Vercel-Projekt.
+// Bei Neon die Adresse mit „-pooler“ nehmen: Die Anwendung bekommt denselben Host und teilt sich so wenige Verbindungen.
 // In <datei> (nur für dich lesbar) steht danach GUTSCHEINE_DATABASE_URL für die eingeschränkte Rolle der Anwendung.
 // Ist das Schema schon da, bricht das Skript ab – vorhandene Gutscheine werden nie angefasst.
 
@@ -31,6 +32,7 @@ try {
   await c.query("INSERT INTO gutscheine.meta (schluessel, wert) VALUES ('umgebung', $1)", [umgebung]);
   const url = new URL(besitzer);
   url.username = 'gutscheine_app'; url.password = passwort;
+  if (url.searchParams.get('sslmode') === 'require') url.searchParams.set('sslmode', 'verify-full');   // Zertifikat immer prüfen
   fs.writeFileSync(ausgabe, url.href, { mode: 0o600, flag: 'wx' });
   await c.query('COMMIT');
   console.log(`Eingerichtet (${umgebung}). Verbindung der Anwendung: ${ausgabe}`);
