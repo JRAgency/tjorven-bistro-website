@@ -106,6 +106,15 @@ await pruefe('Gutscheinnummer doppelt → abgelehnt, auch über VR Smartguide un
   const teil = `${lauf}-${++zaehler}`, n = `RE-${teil}a`; assert.equal((await verkauf({ nummer: n, herkunft: 'vr-smartguide', ausgangswertCent: 100 })).status, 200); soll.aus += 100; soll.n++;
   assert.equal((await verkauf({ nummer: ` re-${teil} A`, herkunft: 'vr-smartguide' })).status, 409); assert.equal((await suche(n.toLowerCase())).nummer, n);
 });
+await pruefe('VR-Smartguide-Nummern: viele Schreibweisen möglich, jede nur einmal', async () => {
+  const t = `${lauf}-${++zaehler}`;
+  for (const n of [`${t}`, `RE-2027/${t}`, `RG_${t}.1`, `Nr. ${t}`, `2027:${t}`, `R#${t}`, `A+B*${t}`, `R&D (${t}), 2`, `${t}-`.padEnd(40, '7')]) {
+    const r = await verkauf({ nummer: n, herkunft: 'vr-smartguide', ausgangswertCent: 100 }); assert.equal(r.status, 200, n); assert.equal(r.d.buchung.nummer, n); soll.aus += 100; soll.n++;
+    for (const gleich of [n, n.toLowerCase(), ` ${n.replace(/-/g, '\u2013')} `, n.replace(/-/g, ' - ')]) { const d = await verkauf({ nummer: gleich, herkunft: 'vr-smartguide' }); assert.equal(d.status, gleich.trim().length > 40 ? 400 : 409, `${gleich} darf nicht noch einmal gehen`); if (d.status === 409) assert.equal(d.d.code, 'vergeben'); }
+    assert.equal((await suche(n.toUpperCase())).nummer, n);
+  }
+  for (const n of ['x'.repeat(41), 'Ü-1', '=1+1', '-1', '#1', '()', '1;2', '1"2', '1\\2', '1%2', '1\u00002']) { const r = await verkauf({ nummer: n, herkunft: 'vr-smartguide' }); assert.equal(r.status, 400, n); assert.equal(r.d.feld, 'nummer'); }
+});
 await pruefe('führende Nullen: 0000012 und 12 sind verschieden', async () => { const ohne = G.replace(/^0+/, ''); if (ohne !== G) assert.equal((await ruf(A, 'nachschlagen', { keks: M, daten: { nummer: ohne } })).status, 404); });
 await pruefe('unbekannte Nummer: nachschlagen und einlösen 404', async () => { assert.equal((await ruf(A, 'nachschlagen', { keks: M, daten: { nummer: 'GIBTESNICHT' } })).status, 404); assert.equal((await einloesung({ nummer: 'GIBTESNICHT', betragCent: 100 })).status, 404); });
 await pruefe('ungültige Verkäufe abgelehnt', async () => {

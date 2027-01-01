@@ -40,7 +40,7 @@ CREATE FUNCTION gutscheine.norm(nummer text) RETURNS text LANGUAGE sql IMMUTABLE
 
 CREATE TABLE gutscheine.gutschein (
   id                bigint  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  nummer            text    NOT NULL CONSTRAINT gutschein_nummer_form CHECK (nummer ~ '^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,29}$'),
+  nummer            text    NOT NULL CONSTRAINT gutschein_nummer_form CHECK (nummer ~ '^[A-Za-z0-9][A-Za-z0-9 ._/:#+*()&,-]{0,39}$'),
   nummer_norm       text    GENERATED ALWAYS AS (gutscheine.norm(nummer)) STORED,
   fassung           integer NOT NULL,                             -- setzt der Trigger: 2 = nach Storno neu erfasst
   herkunft          text    NOT NULL CONSTRAINT gutschein_herkunft CHECK (herkunft IN ('flatpay', 'vr-smartguide')),

@@ -14,6 +14,25 @@ Für die Technik. Die Anleitung für das Bistro-Team ist ein eigenes Dokument (`
 Test und Echtbetrieb sind doppelt getrennt: eigene Datenbank und ein Kennzeichen `test`/`echt` darin. Passt es nicht zum
 Deployment, verweigert das Programm jede Buchung.
 
+## Zugang
+
+- Alle Adressen sind ohne Anmeldung bei Vercel oder GitHub erreichbar. Geschützt wird nur innerhalb der Anwendung: Ohne Passwort zeigen die
+  Gutscheinseiten nur die Anmeldung, jede Datenabfrage und Buchung antwortet mit 401. Der Link allein genügt also nie.
+- Zwei Passwörter, je Rolle eines: Mitarbeiter (verkaufen, einlösen, nachschlagen) und Verwaltung (zusätzlich Übersicht, Storno, Sicherung).
+  Die Buchungen merken sich die Rolle, nicht die Person. Die technische Betreuung braucht im Alltag keines davon.
+- Vercel-Schutz („Vercel Authentication“) auf „Standard Protection“ lassen: Er gilt für Vorschauen und wartende Stände, nicht für die Monitor-Adresse.
+  Nie auf „All Deployments“ stellen, sonst verlangen auch die Monitore eine Vercel-Anmeldung.
+- Nach jeder Freigabe in frischen, nirgends angemeldeten Browsern prüfen: `node tools/gutscheine/pruefe-zugang.mjs --gutscheine`
+
+## Gutscheinnummern
+
+- Flatpay: genau sieben Ziffern. VR Smartguide: 1 bis 40 Zeichen, Buchstaben ohne Umlaute, Ziffern, Leerzeichen und `. - / _ : # + * & , ( )`,
+  am Anfang Buchstabe oder Ziffer. Typografische Striche aus kopierten Nummern werden zu „-“.
+- Jede Nummer gibt es nur einmal, über beide Quellen hinweg, ohne Unterschied bei Leerzeichen und Groß-/Kleinschreibung. Das sichert die Datenbank.
+- Andere Trennzeichen gelten als andere Nummer (`2027/12` und `2027-12`). Deshalb immer genau vom Beleg übernehmen.
+- Hätte VR Smartguide ebenfalls siebenstellige Nummern, könnte eine schon bei Flatpay vergeben sein. Sie wird dann abgelehnt; dann auf Gutschein
+  und im Programm einheitlich `VR-` voranstellen.
+
 ## Variablen in Vercel (Production)
 
 | Name | Inhalt |
@@ -42,7 +61,17 @@ Production-Deployment wartet („Staged“). In einem leeren Testprojekt geprüf
 Nicht davon geschützt: eine bewusste Freigabe, `vercel alias`, Umbenennen oder Löschen des Projekts. `<projekt>-<konto>.vercel.app`
 zeigt immer den neuesten Production-Stand, auch einen wartenden; diese Adresse nirgends verwenden.
 
+## GitHub und Vercel
+
+- Ist das Repository privat, baut Vercel einen Push nur, wenn der **Autor des Commits** Zugriff auf das Vercel-Projekt hat. Im Hobby-Tarif ist das
+  allein das Konto `JRAgency`. In Pro braucht jede weitere Person, deren Commits gebaut werden sollen, einen bezahlten Platz.
+- Commits deshalb mit der bei `JRAgency` hinterlegten Adresse erstellen (`git log -1 --format=%ae` prüfen).
+- Die veröffentlichten Seiten hängen nicht an GitHub. Ob das Repository öffentlich oder privat ist, ändert an ihnen nichts.
+
 ## Erste Inbetriebnahme
+
+Start mit leerer Datenbank. Tauchen später ältere Papiergutscheine auf, über „Gutschein verkaufen“ mit dem ursprünglichen Ausgabedatum nacherfassen.
+
 
 1. Neue, leere Neon-Datenbank in Frankfurt anlegen, nicht mit dem Projekt verbinden (Ordner ohne Vercel-Verknüpfung):
    `npx vercel integration add neon --name tjorven-gutscheine-echt -m region=fra1 -m auth=false --no-connect --no-env-pull`
@@ -55,7 +84,7 @@ zeigt immer den neuesten Production-Stand, auch einen wartenden; diese Adresse n
    Schnittstellen ohne Anmeldung → 401, erste Sicherung auslösen:
    `curl -H "Authorization: Bearer $CRON_SECRET" <adresse>/api/gutscheine/sicherung/` → `{"ok":true,…}`.
    Diese Sicherung in eine leere Testdatenbank zurückspielen (siehe unten). Keine Probebuchung in der echten Datenbank, sie ließe sich nicht löschen.
-7. Freigeben, alles erneut prüfen; Vercel → Settings → Cron Jobs zeigt zwei Aufträge. Bei einer Abweichung sofort `npx vercel rollback`.
+7. Freigeben, alles erneut prüfen, auch mit `pruefe-zugang.mjs --gutscheine`; Vercel → Settings → Cron Jobs zeigt zwei Aufträge. Bei einer Abweichung sofort `npx vercel rollback`.
 8. Am nächsten Morgen: Datei der Nacht im Blob-Speicher vorhanden, kein Hinweis auf der Startseite.
 
 ## Nächtliche Sicherung

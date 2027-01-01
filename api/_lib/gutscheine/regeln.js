@@ -5,7 +5,9 @@ export const MAX_CENT = 500000;              // 5.000,00 € – Schutz vor Tipp
 export const FRUEHESTES_DATUM = '2015-01-01';
 const HERKUNFT = ['flatpay', 'vr-smartguide'];
 const FLATPAY = /^\d{7}$/;
-const VR = /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,29}$/;
+// Bewusst weit gefasst, das Format von VR Smartguide steht nicht fest. Nur ASCII, damit Groß-/Kleinschreibung hier und in der
+// Datenbank gleich verglichen wird; am Anfang kein Sonderzeichen. Gleiche Regel: gutschein_nummer_form in schema.sql.
+const VR = /^[A-Za-z0-9][A-Za-z0-9 ._/:#+*()&,-]{0,39}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** Eingabefehler: wird als 400 mit feld + Meldung beantwortet, gespeichert wird nichts */
@@ -15,8 +17,8 @@ export class Eingabefehler extends Error {
 
 export const heuteInBerlin = (jetzt = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(jetzt);
 
-/** Nummer als Text: äußere Leerzeichen weg, innere zusammengefasst. Führende Nullen bleiben. */
-const saubereNummer = w => (typeof w === 'string' ? w.trim().replace(/\s+/g, ' ') : '');
+/** Nummer als Text: äußere Leerzeichen weg, innere zusammengefasst, typografische Striche aus Kopien → „-“. Führende Nullen bleiben. */
+const saubereNummer = w => (typeof w === 'string' ? w.replace(/\p{Cf}/gu, '').replace(/[\u2010-\u2015\u2212]/g, '-').trim().replace(/\s+/g, ' ') : '');
 
 /** Vergleichsform wie gutscheine.norm() in der Datenbank */
 export const norm = w => String(w).replace(/\s/g, '').toUpperCase();
@@ -55,7 +57,7 @@ export function verkauf(d) {
   const nummer = saubereNummer(d.nummer);
   if (!nummer) throw new Eingabefehler('nummer', 'Bitte gib die Rechnungsnummer ein.');
   if (herkunft === 'flatpay' && !FLATPAY.test(nummer)) throw new Eingabefehler('nummer', 'Die Flatpay-Rechnungsnummer hat genau sieben Ziffern – führende Nullen bitte mit eingeben.');
-  if (herkunft !== 'flatpay' && !VR.test(nummer)) throw new Eingabefehler('nummer', 'Erlaubt sind Buchstaben, Ziffern, Leerzeichen und . - / _ (höchstens 30 Zeichen).');
+  if (herkunft !== 'flatpay' && !VR.test(nummer)) throw new Eingabefehler('nummer', nummer.length > 40 ? 'Die Rechnungsnummer ist zu lang (höchstens 40 Zeichen).' : 'Bitte nur Buchstaben ohne Umlaute, Ziffern, Leerzeichen und . - / _ : # + * & , ( ) verwenden. Das erste Zeichen muss ein Buchstabe oder eine Ziffer sein.');
   return { vorgang: vorgang(d.vorgang), herkunft, ausgabedatum, ausgangswertCent, nummer };
 }
 
