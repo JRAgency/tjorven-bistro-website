@@ -8,3 +8,6 @@ inc/abholmonitor-login.php
 .claude/
 *.bak
 tools/
+# PHP-Fassung der Gutscheinverwaltung für ALL-INKL: Vercel würde sie als Text ausliefern
+allinkl/
+.github/

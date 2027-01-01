@@ -159,6 +159,8 @@ th[aria-sort=descending] button::after { content: '↓'; opacity: 1; }
 .auf::after { content: '▾'; margin-left: 6px; }
 .auf[aria-expanded=true]::after { content: '▴'; }
 tr.offen-zeile > td { border-bottom-color: transparent; }
+/* lange Nummern ohne Leerzeichen brechen um, statt die Tabelle über den Rand zu schieben */
+td[data-name=Gutscheinnummer], td[data-name^=Rechnungsnummer] { overflow-wrap: anywhere; }
 td.verlaufszelle { padding: 0 10px 16px; }
 .verlauf { border: 1px solid var(--linie); background: #fcfbf8; }
 .verlauf th { background: var(--sand); color: var(--tinte); }
