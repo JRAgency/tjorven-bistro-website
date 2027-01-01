@@ -1,11 +1,17 @@
-// Gutscheinverwaltung – Passwort in einen Hash umwandeln (für die Umgebungsvariablen in Vercel).
+// Gutscheinverwaltung – Passwörter für Mitarbeiter und Verwaltung festlegen.
 //
-//   node tools/gutscheine/passwort.mjs
+//   node tools/gutscheine/passwort.mjs --vercel echt    beide Passwörter abfragen und für den echten Betrieb hinterlegen
+//   node tools/gutscheine/passwort.mjs --vercel test    dasselbe für die Testversion
+//   node tools/gutscheine/passwort.mjs                  nur den Hash eines Passworts ausgeben
 //
-// Fragt das Passwort verdeckt ab und gibt nur den Hash aus. Das Passwort selbst wird nirgends gespeichert.
-// Den Hash in Vercel unter GUTSCHEINE_PASSWORT_MITARBEITER bzw. GUTSCHEINE_PASSWORT_VERWALTUNG eintragen (Typ „Sensitive“).
+// Die Eingabe ist verdeckt. Zu Vercel geht nur ein Hash (Typ „Sensitive“, dort nicht mehr auslesbar); das Passwort selbst
+// wird nirgends gespeichert oder angezeigt. Wirksam wird es mit der nächsten Veröffentlichung – dann sind alle abgemeldet.
 
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const MINDESTLAENGE = 10;
@@ -34,11 +40,45 @@ function frage(text) {
   });
 }
 
+async function neuesPasswort(wofuer, anderes) {
+  for (;;) {
+    const eins = await frage(`Neues Passwort${wofuer} (mindestens ${MINDESTLAENGE} Zeichen, Eingabe bleibt unsichtbar): `);
+    const problem = eins.length < MINDESTLAENGE ? `Zu kurz – bitte mindestens ${MINDESTLAENGE} Zeichen.`
+      : eins === anderes ? 'Das ist das Passwort für Mitarbeiter. Die Verwaltung braucht ein eigenes.'
+        : await frage('Passwort wiederholen: ') !== eins ? 'Die beiden Eingaben sind verschieden.' : '';
+    if (!problem) return eins;
+    console.error(problem);
+  }
+}
+
+const PROJEKT = '/v10/projects/prj_rHf0BxWyIskXlKQsY6VyfFy7cBOG/env?upsert=true&teamId=team_gNoKAlmo3habAKHr1if7vURf';
+const ZIELE = { echt: { target: ['production'] }, test: { target: ['preview'], gitBranch: 'feature/gutscheinverwaltung' } };
+
+/** über die angemeldete Vercel-CLI; der Hash geht über eine nur für dich lesbare Datei, nicht über die Befehlszeile */
+function hinterlege(variablen, ziel) {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'gutscheine-')), datei = path.join(ordner, 'variable.json');
+  try {
+    for (const [key, value] of Object.entries(variablen)) {
+      fs.writeFileSync(datei, JSON.stringify({ key, value, type: 'sensitive', ...ZIELE[ziel] }), { mode: 0o600 });
+      const r = spawnSync('npx', ['--yes', 'vercel@58.4.4', 'api', PROJEKT, '--method', 'POST', '--input', datei], { encoding: 'utf8' });
+      let antwort = {};
+      try { antwort = JSON.parse(r.stdout); } catch { /* keine lesbare Antwort */ }
+      if (r.status !== 0 || antwort.created?.key !== key || antwort.failed?.length) throw new Error(`${key} wurde nicht hinterlegt. Bitte prüfen, ob „npx vercel login“ angemeldet ist, und noch einmal starten.`);
+      console.log(`✓ ${key} hinterlegt`);
+    }
+  } finally { fs.rmSync(ordner, { recursive: true, force: true }); }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
-    const eins = await frage(`Neues Passwort (mindestens ${MINDESTLAENGE} Zeichen): `);
-    if (eins.length < MINDESTLAENGE) throw new Error(`Zu kurz – bitte mindestens ${MINDESTLAENGE} Zeichen.`);
-    if (await frage('Passwort wiederholen: ') !== eins) throw new Error('Die beiden Eingaben sind verschieden.');
-    console.log(hashe(eins));
+    const i = process.argv.indexOf('--vercel'), ziel = process.argv[i + 1];
+    if (i < 0) console.log(hashe(await neuesPasswort('')));
+    else {
+      if (!Object.hasOwn(ZIELE, ziel)) throw new Error('Aufruf: node tools/gutscheine/passwort.mjs --vercel echt|test');
+      console.log(ziel === 'echt' ? 'Passwörter für den ECHTEN Betrieb' : 'Passwörter für die Testversion');
+      const mitarbeiter = await neuesPasswort(' für Mitarbeiter'), verwaltung = await neuesPasswort(' für die Verwaltung', mitarbeiter);
+      hinterlege({ GUTSCHEINE_PASSWORT_MITARBEITER: hashe(mitarbeiter), GUTSCHEINE_PASSWORT_VERWALTUNG: hashe(verwaltung) }, ziel);
+      console.log('Fertig. Die Passwörter gelten ab der nächsten Veröffentlichung.');
+    }
   } catch (f) { console.error(f.message); process.exitCode = 1; }
 }

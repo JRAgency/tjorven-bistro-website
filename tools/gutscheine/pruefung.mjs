@@ -52,7 +52,7 @@ const zahlen = async () => (await ruf(A, 'uebersicht', { methode: 'GET', keks: V
 
 console.log('Zugriffsschutz');
 await pruefe('ohne Anmeldung: alle Anfragen 401, keine Daten', async () => {
-  for (const [a, m] of [['verkaufen', 'POST'], ['einloesen', 'POST'], ['nachschlagen', 'POST'], ['vorgang', 'POST'], ['stornieren', 'POST'], ['uebersicht', 'GET'], ['datensicherung', 'GET'], ['sicherung', 'GET']]) {
+  for (const [a, m] of [['verkaufen', 'POST'], ['einloesen', 'POST'], ['nachschlagen', 'POST'], ['vorgang', 'POST'], ['stornieren', 'POST'], ['uebersicht', 'GET'], ['datensicherung', 'GET'], ['sicherungsstand', 'GET'], ['sicherung', 'GET']]) {
     const r = await ruf(A, a, { methode: m, daten: { nummer: '0000001' } }); assert.equal(r.status, 401, a); assert.deepEqual(Object.keys(r.d).filter(k => !['fehler', 'code'].includes(k)), []);
   }
 });

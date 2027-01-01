@@ -253,7 +253,8 @@ CREATE VIEW gutscheine.kennzahlen AS
          (SELECT coalesce(sum(betrag_cent), 0) FROM gutscheine.storno WHERE einloesung_id IS NOT NULL)::float8 AS "stornierteEinloesungenCent"
   FROM gutscheine.stand;
 
--- Anmeldeversuche (Schutz gegen Durchprobieren): nur ein verschlüsselter Geräte-Hash, nach 24 Stunden gelöscht
+-- Anmeldeversuche (Schutz gegen Durchprobieren): nur ein verschlüsselter Geräte-Hash; Fehlversuche werden nach
+-- 24 Stunden gelöscht, gelungene Anmeldungen nach 14 Tagen
 CREATE TABLE gutscheine.anmeldeversuch (
   id     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   geraet text   NOT NULL,

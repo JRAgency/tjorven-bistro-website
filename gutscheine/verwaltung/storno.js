@@ -24,7 +24,7 @@ export function stornoDialog({ laden, zurueck }) {
     $('ersatz').hidden = !neu;
     $('stornoBuchen').textContent = neu ? 'Korrektur buchen' : 'Storno buchen';
     $('stornoFolge').textContent = e
-      ? (neu ? (cent && cent <= frei ? `Der Restwert ändert sich von ${euro(g.restwertCent)} auf ${euro(frei - cent)}.` : 'Die falsche Einlösung wird storniert und die richtige neu gebucht.')
+      ? (neu ? (cent && cent <= frei ? frei - cent === g.restwertCent ? `Der Restwert bleibt bei ${euro(g.restwertCent)}.` : `Der Restwert ändert sich von ${euro(g.restwertCent)} auf ${euro(frei - cent)}.` : 'Die falsche Einlösung wird storniert und die richtige neu gebucht.')
         : `Der Restwert steigt von ${euro(g.restwertCent)} auf ${euro(frei)}.`)
       : (neu ? 'Der falsche Verkauf wird storniert und der richtige neu gebucht.' : 'Der Gutschein wird ungültig und kann nicht mehr eingelöst werden.');
     if (e) feldFehler($('neuBetrag'), neu && cent > frei ? 'Ungültiger Betrag!' : '');

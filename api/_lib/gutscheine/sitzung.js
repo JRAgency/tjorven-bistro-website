@@ -22,8 +22,8 @@ const ROLLEN = {
   mitarbeiter: { keks: '__Host-gutscheine', hash: 'GUTSCHEINE_PASSWORT_MITARBEITER', sekunden: 12 * 60 * 60 },
   verwaltung: { keks: '__Host-gutscheine-verwaltung', hash: 'GUTSCHEINE_PASSWORT_VERWALTUNG', sekunden: 60 * 60 },
 };
-const MAX_JE_GERAET = 10;    // Fehlversuche in 15 Minuten; das ganze Bistro teilt sich meist eine Internetadresse
-const MAX_GESAMT = 200;
+const MAX_JE_GERAET = 10;    // Fehlversuche je Rolle in 15 Minuten; das ganze Bistro teilt sich meist eine Internetadresse
+const MAX_GESAMT = 200;      // über alle Geräte; gilt nicht für Geräte, die sich in den letzten 14 Tagen richtig angemeldet haben
 
 const geheimnis = () => process.env.GUTSCHEINE_SESSION_SECRET || '';
 export const istRolle = r => Object.hasOwn(ROLLEN, String(r));
@@ -83,8 +83,8 @@ function geraet(request) {
 /** → { keks } oder { fehler } */
 export async function melde(request, rolle, passwort) {
   const g = geraet(request);
-  const versuche = await merkeVersuch(g, rolle);
-  if (versuche.geraet > MAX_JE_GERAET || versuche.alle > MAX_GESAMT) {
+  const versuche = await merkeVersuch(g, rolle, MAX_JE_GERAET);
+  if (versuche.geraet > MAX_JE_GERAET || (versuche.alle > MAX_GESAMT && !versuche.bekannt)) {
     const m = versuche.minuten;
     return { fehler: fehler(429, `Zu viele Fehlversuche. Bitte in ${m} ${m === 1 ? 'Minute' : 'Minuten'} erneut versuchen.`, { code: 'gesperrt' }) };
   }

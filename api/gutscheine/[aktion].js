@@ -10,12 +10,13 @@
 //   POST stornieren       { vorgang, gutschein, einloesung?, grund, ersatz? } – Gegenbuchung, auf Wunsch mit Korrektur    verwaltung
 //   GET  uebersicht       alle Gutscheine und Kennzahlen                                               verwaltung
 //   GET  datensicherung   vollständiger Abzug als Datei                                                verwaltung
-//   GET  sicherung        tägliche automatische Sicherung (Vercel Cron, Bearer CRON_SECRET)
+//   GET  sicherungsstand  { fehlt } – Hinweis auf der Startseite, wenn die nächtliche Sicherung ausbleibt   mitarbeiter
+//   GET  sicherung        automatische Sicherung, zweimal je Nacht (Vercel Cron, Bearer CRON_SECRET)
 //
 // Es gibt absichtlich keine Anfrage zum Ändern oder Löschen von Buchungen. Fehler werden gegengebucht (stornieren).
 
 import crypto from 'node:crypto';
-import { put } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 import { json, fehler, nurMethoden, vonEigenerSeite, fremdeSeite, leseJson, datei } from '../_lib/tagesabschluss/antwort.js';
 import * as db from '../_lib/gutscheine/datenbank.js';
 import * as sitzung from '../_lib/gutscheine/sitzung.js';
@@ -76,6 +77,7 @@ const AKTIONEN = {
     rolle: 'verwaltung', bucht: true,
     los: async ({ daten, rolle }) => json({ buchung: await db.storniere(regeln.storno(daten), rolle) }),
   },
+  sicherungsstand: { rolle: 'mitarbeiter', lesen: true, los: async () => json({ fehlt: db.umgebung() === 'echt' && await db.sicherungFehlt() }) },
   uebersicht: { rolle: 'verwaltung', lesen: true, los: async () => json(await db.uebersicht()) },
   datensicherung: {
     rolle: 'verwaltung', lesen: true,
@@ -86,17 +88,43 @@ const AKTIONEN = {
   },
 };
 
-/** nächtliche Sicherung in den privaten Blob-Speicher – bewusst bei einem anderen Anbieter als die Datenbank */
+/** Abzug in den privaten Blob-Speicher – bewusst bei einem anderen Anbieter als die Datenbank. Gilt erst nach dem Rücklesen. */
+async function sichere() {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw Object.assign(new Error(), { name: 'Speicher fehlt' });
+  const a = await db.abzug(), inhalt = JSON.stringify(a);
+  const ziel = `gutscheine/sicherungen/${regeln.heuteInBerlin()}.json`;
+  await put(ziel, inhalt, { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+  const r = await get(ziel, { access: 'private', useCache: false });
+  if (!r?.stream || await new Response(r.stream).text() !== inhalt) throw Object.assign(new Error(), { name: 'Sicherung nicht lesbar' });
+  await db.merkeSicherung(ziel, a);
+  return a.gutscheine.length;
+}
+
+/**
+ * Außenstehende Überwachung (GUTSCHEINE_WACHE_URL, freiwillig): Sie erwartet jede Nacht ein Lebenszeichen und schreibt
+ * eine E-Mail, wenn es ausbleibt – also auch dann, wenn Vercel den Auftrag gar nicht startet. Übertragen werden keine Daten.
+ */
+async function lebenszeichen(ende = '') {
+  const url = process.env.GUTSCHEINE_WACHE_URL;
+  if (url) await fetch(url + ende, { signal: AbortSignal.timeout(8000) }).catch(() => console.error('[gutscheine] Überwachung nicht erreichbar'));
+}
+
 async function automatischeSicherung(request) {
   const soll = process.env.CRON_SECRET || '';
   const hash = t => crypto.createHash('sha256').update(t).digest();
   if (soll.length < 16 || !crypto.timingSafeEqual(hash(request.headers.get('authorization') || ''), hash(`Bearer ${soll}`))) return fehler(401, 'Diese Anfrage ist nicht erlaubt.');
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return fehler(503, 'Der Speicher für Sicherungen ist nicht eingerichtet.');
-  const a = await db.abzug();
-  const ziel = `gutscheine/sicherungen/${regeln.heuteInBerlin()}.json`;
-  await put(ziel, JSON.stringify(a), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
-  await db.merkeSicherung(ziel, a);
-  return json({ ok: true, gutscheine: a.gutscheine.length });
+  for (let versuch = 1; ; versuch++) {   // Vercel wiederholt einen gescheiterten Auftrag nicht
+    try {
+      const gutscheine = await sichere();
+      await lebenszeichen();
+      return json({ ok: true, gutscheine });
+    } catch (f) {
+      console.error(`[gutscheine] sicherung, Versuch ${versuch}: ${f?.name || 'Fehler'} ${f?.code || ''}`);
+      if (versuch < 3) { await new Promise(r => setTimeout(r, 4000)); continue; }
+      await lebenszeichen('/fail');
+      return fehler(503, 'Die Sicherung ist fehlgeschlagen.');
+    }
+  }
 }
 
 /** Störung: nur ein Kennwort ins Protokoll, nie Nummern oder Beträge */

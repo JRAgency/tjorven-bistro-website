@@ -84,7 +84,10 @@
     }
   ],
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/gutscheine/sicherung/", "schedule": "30 2 * * *" }],
+  "crons": [
+    { "path": "/api/gutscheine/sicherung/", "schedule": "30 2 * * *" },
+    { "path": "/api/gutscheine/sicherung/", "schedule": "30 4 * * *" }
+  ],
   "functions": {
     "api/tagesabschluss/analysieren.js": { "maxDuration": 60 },
     "api/tagesabschluss/eintraege.js": { "maxDuration": 30 }

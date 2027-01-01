@@ -286,6 +286,13 @@ export async function abzug() {
   };
 }
 
+/** letzte automatische Sicherung fehlt seit über 36 Stunden (leere Datenbank zählt nicht) */
+export async function sicherungFehlt() {
+  const r = await (await db()).query(`SELECT coalesce(coalesce((SELECT max(zeit) FROM gutscheine.sicherung), (SELECT min(erfasst_am) FROM gutscheine.gutschein))
+                                                      < now() - interval '36 hours', false) AS fehlt`);
+  return r.rows[0].fehlt;
+}
+
 export async function merkeSicherung(ziel, a) {
   await (await db()).query('INSERT INTO gutscheine.sicherung (ziel, gutscheine, pruefsumme) VALUES ($1, $2, $3)', [ziel, a.gutscheine.length, a.pruefsumme]);
 }
@@ -293,22 +300,29 @@ export async function merkeSicherung(ziel, a) {
 /* --------------------------------------------------------- Anmeldeversuche */
 
 const FENSTER = "interval '15 minutes'";
+const ZAEHLT = `NOT erfolg AND zeit > now() - ${FENSTER}`;
+const EIGENE = `geraet = $1 AND rolle = $2 AND ${ZAEHLT}
+  AND id > coalesce((SELECT max(id) FROM gutscheine.anmeldeversuch WHERE geraet = $1 AND rolle = $2 AND erfolg), 0)`;
 
-/** Versuch zuerst eintragen, dann zählen – auch viele gleichzeitige Versuche rutschen so nicht durch */
-export async function merkeVersuch(geraet, rolle) {
+/**
+ * Versuch zuerst eintragen, dann zählen – auch viele gleichzeitige Versuche rutschen so nicht durch.
+ * Gezählt wird je Gerät und Rolle: Eine gelungene Mitarbeiter-Anmeldung setzt die Fehlversuche bei der Verwaltung nicht
+ * zurück. In die Gesamtzahl geht jedes Gerät höchstens mit hoechstens ein, sonst könnte ein einzelnes alle aussperren.
+ */
+export async function merkeVersuch(geraet, rolle, hoechstens) {
   const p = await db();
   await p.query(`INSERT INTO gutscheine.anmeldeversuch (geraet, rolle, erfolg)
-                 SELECT $1, $2, false WHERE (SELECT count(*) FROM gutscheine.anmeldeversuch WHERE zeit > now() - ${FENSTER}) < 1000`, [geraet, rolle]);   // Flut nicht mitschreiben
+                 SELECT $1, $2, false WHERE (SELECT count(*) FROM gutscheine.anmeldeversuch WHERE ${EIGENE}) < 50`, [geraet, rolle]);   // Flut nicht mitschreiben
   const r = await p.query(`
-    SELECT count(*) FILTER (WHERE geraet = $1 AND id > coalesce((SELECT max(id) FROM gutscheine.anmeldeversuch WHERE geraet = $1 AND erfolg), 0))::int AS geraet,
-           count(*)::int AS alle,
-           greatest(1, ceil(extract(epoch FROM min(zeit) FILTER (WHERE geraet = $1) + ${FENSTER} - now()) / 60))::int AS minuten
-    FROM gutscheine.anmeldeversuch WHERE NOT erfolg AND zeit > now() - ${FENSTER}`, [geraet]);
+    SELECT (SELECT count(*) FROM gutscheine.anmeldeversuch WHERE ${EIGENE})::int AS geraet,
+           (SELECT coalesce(sum(least(n, $3::int)), 0) FROM (SELECT count(*) AS n FROM gutscheine.anmeldeversuch WHERE ${ZAEHLT} GROUP BY geraet, rolle) je)::int AS alle,
+           EXISTS (SELECT 1 FROM gutscheine.anmeldeversuch WHERE geraet = $1 AND rolle = $2 AND erfolg) AS bekannt,
+           greatest(1, ceil(extract(epoch FROM (SELECT min(zeit) FROM gutscheine.anmeldeversuch WHERE ${EIGENE}) + ${FENSTER} - now()) / 60))::int AS minuten`, [geraet, rolle, hoechstens]);
   return r.rows[0];
 }
 
 export async function merkeErfolg(geraet, rolle) {
   const p = await db();
   await p.query('INSERT INTO gutscheine.anmeldeversuch (geraet, rolle, erfolg) VALUES ($1, $2, true)', [geraet, rolle]);
-  await p.query("DELETE FROM gutscheine.anmeldeversuch WHERE zeit < now() - interval '24 hours'");
+  await p.query("DELETE FROM gutscheine.anmeldeversuch WHERE zeit < now() - CASE WHEN erfolg THEN interval '14 days' ELSE interval '24 hours' END");
 }

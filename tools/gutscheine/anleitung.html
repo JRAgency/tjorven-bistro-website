@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gutscheine – Kurzanleitung Tjorven Bistro</title>
+<!-- Druckvorlage: in Chrome öffnen und als PDF drucken (A4, zwei Seiten). Seite 1 Team, Seite 2 Verwaltung. -->
+<style>
+@font-face { font-family: Nunito; font-weight: 400; src: url('../../fonts/nunito-400-normal-latin.woff2'); }
+@font-face { font-family: Nunito; font-weight: 600; src: url('../../fonts/nunito-600-normal-latin.woff2'); }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 400 10.6pt/1.42 Nunito, sans-serif; color: #1f1f1f; }
+.seite { width: 210mm; height: 297mm; padding: 12mm 14mm 9mm; display: flex; flex-direction: column; gap: 4.2mm; page-break-after: always; overflow: hidden; }
+.seite:last-child { page-break-after: auto; }
+header { display: flex; align-items: center; gap: 5mm; border-bottom: .8mm solid #154c14; padding-bottom: 3mm; }
+header img { height: 14mm; }
+h1 { font-size: 19pt; font-weight: 600; line-height: 1.15; color: #154c14; }
+header p { color: #5f5a52; }
+h2 { font-size: 13pt; font-weight: 600; color: #154c14; margin-bottom: 1mm; }
+b { font-weight: 600; }
+ol, ul { padding-left: 5.5mm; }
+li { margin-bottom: .7mm; }
+.reihe { display: flex; gap: 6mm; align-items: flex-start; }
+.reihe > div { flex: 1; }
+.bild { flex: 0 0 auto !important; width: 46mm; border: .3mm solid #ddd5c8; border-radius: 3mm; display: block; }
+.kasten { background: #f5ecd7; border-radius: 3mm; padding: 3mm 4.5mm; }
+.rot { background: #fbeaec; }
+.stapel { display: flex; flex-direction: column; gap: 4.2mm; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; background: #e9f2ea; }
+th, td { padding: 1.5mm 2.5mm; border-bottom: .3mm solid #ddd5c8; vertical-align: top; }
+footer { margin-top: auto; color: #5f5a52; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<section class="seite">
+  <header>
+    <img src="../../images/tjorven-logo-gruen.png" alt="Tjorven Bistro">
+    <div><h1>Gutscheine – so geht’s</h1><p><b>tjorven-bistro-website.vercel.app/gutscheine</b> oder im Dashboard auf „Gutscheine“</p></div>
+  </header>
+
+  <p><b>Anmelden</b> mit dem Passwort für Mitarbeiter. Die Anmeldung hält 12 Stunden. Nach der Schicht auf „Abmelden“ tippen.</p>
+
+  <div class="reihe">
+    <div class="stapel">
+      <div>
+        <h2>Gutschein verkaufen</h2>
+        <ol>
+          <li>Den Gutschein wie gewohnt kassieren.</li>
+          <li>„Gutschein verkaufen“ öffnen, Wert eintragen.</li>
+          <li>„Flatpay-Kassenbeleg“ oder „VR Smartguide“ wählen und die <b>Rechnungsnummer</b> eintragen, auch die Nullen am Anfang. Sie ist die Gutscheinnummer.</li>
+          <li>„Speichern“. Erst bei „Gutschein gespeichert“ ist er gültig.</li>
+          <li>Prüfen, ob Nummer und Wert auf dem Papiergutschein stehen.</li>
+        </ol>
+      </div>
+      <div>
+        <h2>Gutschein einlösen</h2>
+        <ol>
+          <li>Den Einkauf wie gewohnt an der Flatpay-Kasse buchen.</li>
+          <li>„Gutschein einlösen“ öffnen, Gutscheinnummer eintragen. Der <b>Restwert</b> erscheint.</li>
+          <li>Betrag und die sieben Ziffern vom <b>heutigen</b> Kassenbeleg eintragen, dann „Speichern“.</li>
+          <li>„<b>Restwert: …</b>“ auf den Gutschein schreiben und ihn zurückgeben.</li>
+          <li>Bei „<b>Gutschein vollständig eingelöst: einbehalten und ablegen!</b>“ den Gutschein behalten.</li>
+        </ol>
+      </div>
+    </div>
+    <img class="bild" src="anleitung/einloesen.png" alt="Anzeige nach dem Einlösen: Restwert 34,50 €">
+  </div>
+
+  <p><b>„Ungültiger Betrag!“</b> heißt: Auf dem Gutschein ist weniger übrig. Höchstens den Restwert einlösen, den Rest zahlt der Gast normal.
+  <b>Nur nachsehen?</b> „Gutschein nachschlagen“ zeigt Restwert und Verlauf und ändert nichts.</p>
+
+  <div class="kasten">
+    <h2>Vertippt?</h2>
+    <p>Nichts doppelt buchen. Gutscheinnummer notieren und der Verwaltung Bescheid geben, sie kann die Buchung stornieren oder korrigieren.</p>
+  </div>
+
+  <div class="kasten rot">
+    <h2>Internet gestört?</h2>
+    <ol>
+      <li><b>„Keine Verbindung“:</b> Seite offen lassen und auf „Erneut versuchen“ tippen. Es wird höchstens einmal gebucht.</li>
+      <li><b>Dauert es länger:</b> Handy nehmen, WLAN ausschalten, dieselbe Adresse über mobile Daten öffnen. War gerade eine Buchung offen, dort zuerst unter „Gutschein nachschlagen“ prüfen, ob sie schon gespeichert ist.</li>
+      <li><b>Geht gar nichts:</b> höchstens den Restwert einlösen, der auf dem Gutschein steht, und den neuen Restwert daraufschreiben. Auf einen Zettel: Datum, Gutscheinnummer, Betrag, Rechnungsnummer vom Kassenbeleg, dein Name. Verkäufe genauso notieren.</li>
+      <li>Sobald das Internet geht, alle Zettel <b>noch am selben Tag</b> eintragen, mit dem richtigen Datum.</li>
+    </ol>
+  </div>
+
+  <footer>Kurzanleitung für das Team · Seite 1</footer>
+</section>
+
+<section class="seite">
+  <header>
+    <img src="../../images/tjorven-logo-gruen.png" alt="Tjorven Bistro">
+    <div><h1>Gutscheine – Verwaltung</h1><p>Nur für Personen mit dem Passwort der Verwaltung</p></div>
+  </header>
+
+  <p>„Verwaltung“ hat ein <b>eigenes Passwort</b> und sperrt sich nach 60 Minuten. Am Bistro-Gerät danach auf „Sperren“ tippen. Hier stehen alle Gutscheine, ihr Verlauf und die Summen. Stornierte Buchungen zählen in den Summen nicht mit.</p>
+
+  <div class="reihe">
+    <div class="stapel">
+      <div>
+        <h2>Stornieren oder korrigieren</h2>
+        <ol>
+          <li>Gutschein suchen und rechts den Verlauf öffnen.</li>
+          <li>Bei der falschen Buchung auf „Stornieren / korrigieren“ tippen.</li>
+          <li>„Nur stornieren“ oder „Korrigieren“ wählen, Begründung eintragen, buchen.</li>
+          <li>Den angezeigten Restwert auf dem Papiergutschein berichtigen.</li>
+        </ol>
+        <p>Die alte Buchung bleibt sichtbar. Ein Storno lässt sich nicht zurücknehmen.</p>
+      </div>
+      <div class="kasten rot">
+        <h2>Wichtig: Flatpay-Kasse</h2>
+        <p>Ein Storno hier ändert <b>nichts</b> an der Flatpay-Kasse. War auch der Kassenbeleg falsch, dort zusätzlich stornieren. Umgekehrt ändert ein Storno an der Kasse auch nichts am Gutschein.</p>
+      </div>
+    </div>
+    <img class="bild" src="anleitung/storno.png" alt="Dialog zum Stornieren einer Einlösung">
+  </div>
+
+  <div>
+    <h2>Was ist passiert?</h2>
+    <table>
+      <tr><th style="width:42%">Fehler</th><th>So geht es richtig</th></tr>
+      <tr><td>Falscher Betrag oder falsche Belegnummer eingelöst</td><td>Bei dieser Einlösung „Korrigieren“ und die richtigen Angaben eintragen.</td></tr>
+      <tr><td>Beim falschen Gutschein eingelöst</td><td>Dort „Nur stornieren“, dann beim richtigen Gutschein normal einlösen.</td></tr>
+      <tr><td>Verkauf mit falschem Wert oder falscher Nummer</td><td>„Verkauf stornieren / korrigieren“, dann „Korrigieren“. Papiergutschein prüfen.</td></tr>
+      <tr><td>Gutschein doppelt erfasst oder zurückgegeben</td><td>„Nur stornieren“. Papiergutschein einziehen und entwerten.</td></tr>
+      <tr><td>Verkauf falsch, aber schon etwas eingelöst</td><td>Zuerst jede Einlösung stornieren, dann den Verkauf korrigieren, danach die Einlösungen neu eintragen.</td></tr>
+    </table>
+  </div>
+
+  <div class="kasten">
+    <h2>Datensicherung</h2>
+    <p>Jede Nacht wird automatisch gesichert. Zusätzlich einmal im Monat „Datensicherung herunterladen“ und die Datei geschützt ablegen, sie enthält alle Gutscheine. Erscheint „Die automatische Datensicherung ist ausgefallen“, von Hand sichern und die technische Betreuung informieren.</p>
+  </div>
+
+  <p><b>Passwörter:</b> nur persönlich weitergeben und nicht am Gerät notieren. Hört jemand auf oder ist ein Passwort bekannt geworden, neue Passwörter von der technischen Betreuung festlegen lassen. Alle Geräte werden dabei abgemeldet.</p>
+
+  <footer>Kurzanleitung für die Verwaltung · Seite 2</footer>
+</section>
+
+</body>
+</html>

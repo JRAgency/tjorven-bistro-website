@@ -48,7 +48,7 @@ const KEINE_VERBINDUNG = 'Keine Verbindung zum Server. Bitte die Internetverbind
 
 /** → Antwortdaten; wirft { status, code, meldung, daten }. status 0 = keine Antwort erhalten. */
 export async function api(aktion, daten) {
-  const optionen = { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(20000) };
+  const optionen = { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout?.(20000) };   // ältere Browser: ohne eigene Zeitgrenze
   if (daten) Object.assign(optionen, { method: 'POST', headers: { 'X-Tagesabschluss': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(daten) });
   let antwort, inhalt;
   try {
